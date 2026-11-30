@@ -1,0 +1,178 @@
+//! The settings file, `settings.toml`.
+
+use std::fs;
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use zas_core::domain::{LanguagePreference, Message};
+
+pub const DEFAULT_HOTKEY: &str = "Win+Space";
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Settings {
+    pub hotkey: String,
+    /// `system`, `en` or `es`.
+    #[serde(with = "language")]
+    pub language: LanguagePreference,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            hotkey: DEFAULT_HOTKEY.into(),
+            language: LanguagePreference::System,
+        }
+    }
+}
+
+mod language {
+    use serde::de::Error;
+    use serde::{Deserialize, Deserializer, Serializer};
+    use zas_core::domain::LanguagePreference;
+
+    pub fn serialize<S: Serializer>(
+        value: &LanguagePreference,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(value.as_str())
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<LanguagePreference, D::Error> {
+        let text = String::deserialize(deserializer)?;
+        LanguagePreference::parse(&text).ok_or_else(|| {
+            D::Error::custom(format!("language must be system, en or es, not {text:?}"))
+        })
+    }
+}
+
+pub struct SettingsStore {
+    path: PathBuf,
+}
+
+impl SettingsStore {
+    pub fn new(directory: &Path) -> Self {
+        Self {
+            path: directory.join("settings.toml"),
+        }
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// Reads the file, creating it with the defaults the first time. A file that
+    /// cannot be understood is reported and left untouched.
+    pub fn load(&self) -> Result<Settings, Message> {
+        match fs::read_to_string(&self.path) {
+            Ok(text) => {
+                toml::from_str(&text).map_err(|error| self.problem("error.settingsInvalid", error))
+            }
+            Err(error) if error.kind() == ErrorKind::NotFound => {
+                let settings = Settings::default();
+                self.save(&settings)?;
+                Ok(settings)
+            }
+            Err(error) => Err(self.problem("error.settingsRead", error)),
+        }
+    }
+
+    pub fn save(&self, settings: &Settings) -> Result<(), Message> {
+        let text = toml::to_string_pretty(settings)
+            .map_err(|error| self.problem("error.settingsWrite", error))?;
+        let write = || -> std::io::Result<()> {
+            if let Some(directory) = self.path.parent() {
+                fs::create_dir_all(directory)?;
+            }
+            fs::write(&self.path, text)
+        };
+        write().map_err(|error| self.problem("error.settingsWrite", error))
+    }
+
+    fn problem(&self, key: &'static str, reason: impl ToString) -> Message {
+        Message::new(key)
+            .with("path", self.path.display())
+            .with("reason", reason)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use zas_core::domain::Locale;
+
+    use super::*;
+
+    /// A store in its own temporary directory, removed when the test ends.
+    struct Temp(PathBuf);
+
+    impl Temp {
+        fn new(name: &str) -> Self {
+            let path = std::env::temp_dir().join(format!("zas-{name}-{}", std::process::id()));
+            Self(path)
+        }
+    }
+
+    impl Drop for Temp {
+        fn drop(&mut self) {
+            if let Err(error) = fs::remove_dir_all(&self.0) {
+                eprintln!("Could not remove {}: {error}", self.0.display());
+            }
+        }
+    }
+
+    #[test]
+    fn creates_the_file_with_defaults() {
+        let temp = Temp::new("defaults");
+        let store = SettingsStore::new(&temp.0);
+        assert_eq!(store.load(), Ok(Settings::default()));
+        assert!(fs::read_to_string(store.path())
+            .unwrap()
+            .contains("Win+Space"));
+    }
+
+    #[test]
+    fn reads_back_what_it_saved() {
+        let temp = Temp::new("roundtrip");
+        let store = SettingsStore::new(&temp.0);
+        let settings = Settings {
+            hotkey: "Ctrl+Shift+Space".into(),
+            language: LanguagePreference::Fixed(Locale::Es),
+        };
+        store.save(&settings).unwrap();
+        assert_eq!(store.load(), Ok(settings));
+    }
+
+    #[test]
+    fn accepts_a_file_written_before_the_language_setting() {
+        let temp = Temp::new("older");
+        let store = SettingsStore::new(&temp.0);
+        fs::create_dir_all(&temp.0).unwrap();
+        fs::write(store.path(), "hotkey = 'Win+Space'").unwrap();
+        assert_eq!(store.load(), Ok(Settings::default()));
+    }
+
+    #[test]
+    fn rejects_an_unknown_language() {
+        let temp = Temp::new("language");
+        let store = SettingsStore::new(&temp.0);
+        fs::create_dir_all(&temp.0).unwrap();
+        fs::write(store.path(), "language = 'fr'").unwrap();
+        assert_eq!(store.load().unwrap_err().key, "error.settingsInvalid");
+    }
+
+    #[test]
+    fn reports_a_broken_file_without_overwriting_it() {
+        let temp = Temp::new("broken");
+        let store = SettingsStore::new(&temp.0);
+        fs::create_dir_all(&temp.0).unwrap();
+        fs::write(store.path(), "hotkye = 'Alt+Space'").unwrap();
+        assert_eq!(store.load().unwrap_err().key, "error.settingsInvalid");
+        assert_eq!(
+            fs::read_to_string(store.path()).unwrap(),
+            "hotkye = 'Alt+Space'"
+        );
+    }
+}

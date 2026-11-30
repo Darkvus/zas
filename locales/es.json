@@ -1,0 +1,22 @@
+{
+  "error.hotkeyInvalid": "«{{shortcut}}» no es un atajo. Prueba con algo como Alt+Shift+Space.",
+  "error.hotkeyUnavailable": "{{shortcut}} no está disponible. Puede que lo esté usando otro programa.",
+  "error.runFailed": "No se pudo abrir: {{reason}}",
+  "error.settingsInvalid": "{{path}} no es válido: {{reason}}",
+  "error.settingsRead": "No se puede leer {{path}}: {{reason}}",
+  "error.settingsWrite": "No se puede escribir {{path}}: {{reason}}",
+  "error.unexpected": "Algo ha fallado: {{reason}}",
+  "error.unknownResult": "Ese resultado ya no está disponible.",
+  "hotkey.label": "Atajo",
+  "hotkey.use": "Usar este atajo",
+  "result.application": "Aplicación",
+  "search.empty": "Sin resultados",
+  "search.placeholder": "Buscar aplicaciones",
+  "search.results": "Resultados",
+  "tray.autostart": "Iniciar con Windows",
+  "tray.language": "Idioma",
+  "tray.languageSystem": "El de Windows",
+  "tray.open": "Abrir",
+  "tray.quit": "Salir",
+  "tray.settings": "Archivo de configuración"
+}

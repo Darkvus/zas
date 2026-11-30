@@ -1,0 +1,168 @@
+# Zas: specification
+
+Status: **approved on 2026-11-30**, phase 1 done.
+
+## 1. Problem
+
+Developers on Windows who work inside WSL jump between the Start menu, a terminal,
+the editor and `netstat`/`ss` to do small things: open a project, check its branch,
+find what is holding a port. Zas puts those behind one keyboard shortcut.
+
+It is not meant to beat general launchers (PowerToys Command Palette, Raycast,
+Flow Launcher) at everything. The reason to use it is the WSL workflow.
+
+## 2. Goals and non-goals
+
+Goals
+
+- Open an app, a WSL project or a port action without touching the mouse.
+- Feel instant.
+- Let users add their own commands in any language.
+
+Non-goals for v1
+
+- macOS or Linux desktop support.
+- Own file indexer.
+- Plugin store, themes, cloud sync, AI features.
+- Telemetry or any network request made by the app itself.
+
+## 3. Requirements
+
+### Phase 1: launch apps
+
+| ID | Requirement | Acceptance criteria |
+|----|-------------|---------------------|
+| F1.1 | Global hotkey toggles the launcher | Default `Win+Space`. Windows reserves it, so it is taken with a keyboard hook; other shortcuts are registered normally. If the shortcut cannot be used, the app says so and lets the user pick another. |
+| F1.2 | Window behaviour | Centred on the monitor with the cursor, input focused. `Esc` or losing focus hides it. |
+| F1.3 | App search | Lists Start menu and Store apps. Fuzzy match, ignores case and accents. |
+| F1.4 | Run | `Enter` launches the selected result, arrows move the selection. |
+| F1.5 | Tray icon | Open, settings file, quit. Single instance. |
+| F1.6 | Autostart | Off by default, opt-in. |
+| F1.7 | Languages | English and Spanish. Follows the Windows display language; the tray or the settings file can fix one. All text comes from `locales/`, shared by the app and the UI. |
+
+### Phase 2: daily use
+
+| ID | Requirement | Acceptance criteria |
+|----|-------------|---------------------|
+| F2.1 | Ranking by use | Results chosen often and recently move up. Stored locally. |
+| F2.2 | Calculator | `2*(3+4)` shows `14`; `Enter` copies it. No `eval`. |
+| F2.3 | File search | Through Everything. If it is not installed, show one hint result and nothing else breaks. |
+
+### Phase 3: WSL (the differentiator)
+
+| ID | Requirement | Acceptance criteria |
+|----|-------------|---------------------|
+| F3.1 | Project discovery | Git repositories under configured roots (default `~/proyectos`, `~/projects`), per distro, depth 2. |
+| F3.2 | Git state | Branch and "has uncommitted changes", refreshed in the background. |
+| F3.3 | Project actions | Open in VS Code (Remote WSL), Windows Terminal, or Claude Code in a terminal. |
+| F3.4 | Ports | `port 8000` shows the owning process (Windows and WSL). Open in browser, or stop it after confirmation. |
+| F3.5 | Unknown owner | Ports whose process cannot be identified without elevation (e.g. Docker proxies) are listed, with "stop" disabled. |
+
+### Phase 4: script commands
+
+| ID | Requirement | Acceptance criteria |
+|----|-------------|---------------------|
+| F4.1 | Definition | A folder per command with a manifest: keyword, executable, runtime (`windows` or a WSL distro). |
+| F4.2 | Protocol | The query arrives as one process argument. The script prints JSON on stdout. |
+| F4.3 | Safety | Never build a shell string from the query. 2 s timeout, 1 MB output limit, previous run killed on new input. |
+| F4.4 | Errors | Invalid output or a non-zero exit shows an error result with the reason. |
+
+Script output, version 1:
+
+```json
+{
+  "version": 1,
+  "items": [
+    {
+      "title": "Open the latest pull request",
+      "subtitle": "my-project",
+      "action": { "type": "open_url", "value": "https://example.com" }
+    }
+  ]
+}
+```
+
+Allowed actions: `open_url` (http and https only), `copy`, `open_path`.
+
+Known limits of `Win+Space`
+
+- While Zas runs, `Win+Space` no longer switches the input language.
+- Over a window that runs as administrator, Windows keeps the shortcut for itself.
+
+## 4. Quality requirements
+
+| ID | Requirement | Target |
+|----|-------------|--------|
+| Q1 | Hotkey to visible window | under 100 ms (window created once, then hidden) |
+| Q2 | Keystroke to app results | under 50 ms with 500 apps |
+| Q3 | Slow sources | Never block typing. WSL data is served from cache while it refreshes. |
+| Q4 | Idle | No polling while hidden, except a low-frequency app index refresh. |
+| Q5 | Privacy | Settings and user data stay in `%APPDATA%\Zas` (the web view keeps its cache in `%LOCALAPPDATA%`). The keyboard hook only examines the space key and the modifiers, and stores nothing. |
+| Q6 | Web content | Only bundled assets; strict content security policy. |
+
+Targets are measured, not assumed; each phase ends with the numbers.
+
+## 5. Architecture
+
+```
+zas/
+  crates/zas-core/      pure Rust, tested on Linux and Windows
+    domain/               SearchResult, Action, ranking, matching, ports, projects
+    application/          search use case, SearchSource and ActionRunner traits
+  src-tauri/
+    infrastructure/       Start menu, WSL, ports, Everything, scripts, storage
+    interface/            Tauri commands, hotkey, tray, window
+  src/                    React + TypeScript UI
+  locales/                one catalog per language
+  docs/
+```
+
+Rules
+
+- `domain` imports nothing from `application` or `infrastructure`, and no Tauri or Windows crates.
+- Each result source implements `SearchSource`. Adding one does not change the search use case.
+- The UI sends a result id to run it. It cannot send commands or paths to execute.
+- WSL commands run through `wsl.exe` with separate arguments. Where a login shell is
+  required (Claude Code), the command string is a constant.
+
+Stack: Tauri 2, Rust 1.95, React, TypeScript, Vite, Bun. Configuration in one TOML file.
+
+Development: sources live in WSL. The core and the UI build and test there; the
+Windows app is compiled with the Windows MSVC toolchain from a copy on an NTFS path.
+
+## 6. Plan
+
+Each step starts with a failing test where the behaviour is testable without Windows.
+
+1. Workspace, core types, matching and ranking order, with tests.
+2. Tauri shell: hidden window, hotkey, tray, single instance.
+3. App source and launch. UI with keyboard navigation.
+4. Windows check of phase 1 and timing for Q1 and Q2.
+5. Usage ranking and calculator. File search once the decision in section 7 is made.
+6. WSL projects, then ports.
+7. Script commands, plus one example written in Python.
+
+## 7. Open decisions
+
+| # | Question | Proposal |
+|---|----------|----------|
+| D1 | Name | Decided: Zas |
+| D2 | Private or open source | Decided: open source, GPL-3.0 |
+| D3 | File search depends on Everything being installed | Skip F2.3 until phase 3 is done, then decide |
+| D4 | First release scope | Phases 1 and 3; phase 2 and 4 afterwards |
+
+## 8. Phase 1 results (2026-12-01)
+
+Measured on one Windows PC (two 2560x1440 screens) with simulated key presses.
+
+| Target | Result |
+|--------|--------|
+| Q1 hotkey to visible window | median 31.7 ms, maximum 32.5 ms (10 presses) |
+| Q2 search with 500 apps | 0.39 ms per query (release build, core only) |
+| Q4 idle | 0 s of CPU over 10 s, app process only |
+
+Checked in the running app: F1.1 to F1.5, F1.6 only as "off by default", and F1.7
+except for the tray language menu.
+
+Still to check by hand: a physical keyboard, the tray menu entries (including the
+language menu) and turning autostart on.

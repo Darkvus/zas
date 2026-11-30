@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = ["crates/zas-core", "src-tauri"]
+# `cargo test` on Linux only needs the pure core; the app itself targets Windows.
+default-members = ["crates/zas-core"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+repository = "https://github.com/Darkvus/zas"
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true

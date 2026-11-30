@@ -1,0 +1,22 @@
+{
+  "error.hotkeyInvalid": "\"{{shortcut}}\" is not a shortcut. Try something like Alt+Shift+Space.",
+  "error.hotkeyUnavailable": "{{shortcut}} is not available. Another program may be using it.",
+  "error.runFailed": "Could not open it: {{reason}}",
+  "error.settingsInvalid": "{{path}} is not valid: {{reason}}",
+  "error.settingsRead": "Cannot read {{path}}: {{reason}}",
+  "error.settingsWrite": "Cannot write {{path}}: {{reason}}",
+  "error.unexpected": "Something went wrong: {{reason}}",
+  "error.unknownResult": "That result is no longer available.",
+  "hotkey.label": "Shortcut",
+  "hotkey.use": "Use this shortcut",
+  "result.application": "Application",
+  "search.empty": "No results",
+  "search.placeholder": "Search applications",
+  "search.results": "Results",
+  "tray.autostart": "Start with Windows",
+  "tray.language": "Language",
+  "tray.languageSystem": "Same as Windows",
+  "tray.open": "Open",
+  "tray.quit": "Quit",
+  "tray.settings": "Settings file"
+}

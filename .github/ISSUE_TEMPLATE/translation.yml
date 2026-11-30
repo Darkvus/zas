@@ -1,0 +1,17 @@
+name: Translation
+description: Fix a translation or propose a language
+labels: [translation]
+body:
+  - type: input
+    id: language
+    attributes:
+      label: Language
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What should change?
+      description: For a fix, include the current text or its key and your suggestion.
+    validations:
+      required: true
