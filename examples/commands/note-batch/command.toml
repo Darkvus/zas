@@ -1,0 +1,7 @@
+# Type "note buy milk" and press Enter: the line is appended to a file.
+# mode = "run" runs the script on Enter and shows what it prints in Zas.
+name = "Quick note (batch)"
+keyword = "note"
+description = "Appends a line to zas-notes.txt in your home folder"
+mode = "run"
+run = "note.bat"

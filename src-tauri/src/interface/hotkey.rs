@@ -3,10 +3,11 @@
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use tauri::plugin::TauriPlugin;
-use tauri::{AppHandle, Wry};
+use tauri::{AppHandle, Manager, Wry};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 use zas_core::domain::{is_win_space, Message};
 
+use super::capture::{self, Capture};
 use super::preferences::Preferences;
 use super::window;
 use crate::infrastructure::keyboard_hook::KeyboardHook;
@@ -30,8 +31,16 @@ pub struct Hotkey {
 
 pub fn plugin() -> TauriPlugin<Wry> {
     tauri_plugin_global_shortcut::Builder::new()
-        .with_handler(|app, _shortcut, event| {
-            if event.state() == ShortcutState::Pressed {
+        .with_handler(|app, shortcut, event| {
+            if event.state() != ShortcutState::Pressed {
+                return;
+            }
+            let is_capture = app
+                .try_state::<Capture>()
+                .is_some_and(|capture| capture.is_hotkey(shortcut));
+            if is_capture {
+                capture::start(app);
+            } else {
                 window::toggle(app);
             }
         })
@@ -77,6 +86,8 @@ impl Hotkey {
             .unregister_all()
             .map_err(|error| Message::new("error.unexpected").with("reason", error))?;
         active.hook = None;
+        // `unregister_all` also took the screenshot shortcut.
+        capture::register(app);
         match register(app, shortcut) {
             Ok(hook) => active.hook = hook,
             Err(problem) => {

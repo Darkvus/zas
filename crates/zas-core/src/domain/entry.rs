@@ -1,3 +1,5 @@
+use super::Message;
+
 /// Identifies a result. The UI only ever sends this back, never a command or a path.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ResultId(pub String);
@@ -5,18 +7,89 @@ pub struct ResultId(pub String);
 /// What running a result does.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
-    LaunchApp { app_id: String },
+    LaunchApp {
+        app_id: String,
+    },
+    /// Always `http` or `https`; see `script::parse_output`.
+    OpenUrl {
+        url: String,
+    },
+    OpenPath {
+        path: String,
+    },
+    Copy {
+        text: String,
+    },
+    /// Types `text` into the search box, as when picking a command from the list.
+    Complete {
+        text: String,
+    },
+    /// Takes a screenshot.
+    Capture,
+    /// Opens the settings window.
+    Settings,
+    /// Starts a script command. With `show_output` the launcher stays open and
+    /// shows what it prints; without, the command runs on its own.
+    RunScript {
+        command: String,
+        argument: String,
+        show_output: bool,
+    },
+}
+
+impl Action {
+    /// Whether the launcher has more to show after this action, instead of
+    /// getting out of the way.
+    pub fn keeps_window_open(&self) -> bool {
+        matches!(
+            self,
+            Action::RunScript {
+                show_output: true,
+                ..
+            }
+        )
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EntryKind {
     Application,
+    /// A command that is not a program: a keyword to type, or something Zas does.
+    Keyword,
+    /// A result printed by a script command.
+    Script,
+    /// A script command that failed. Running it copies the technical detail.
+    ScriptError,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entry {
     pub id: ResultId,
     pub title: String,
+    /// A second line that replaces the name of the kind.
+    pub subtitle: Option<String>,
+    /// Replaces the title with a translated message.
+    pub reason: Option<Message>,
+    /// Replaces the subtitle with a translated message.
+    pub hint: Option<Message>,
+    /// What the tile beside the title shows, such as a keyword. Without it the UI
+    /// uses the first letter of the title.
+    pub badge: Option<String>,
     pub kind: EntryKind,
     pub action: Action,
+}
+
+impl Entry {
+    pub fn new(id: ResultId, title: String, kind: EntryKind, action: Action) -> Self {
+        Self {
+            id,
+            title,
+            subtitle: None,
+            reason: None,
+            hint: None,
+            badge: None,
+            kind,
+            action,
+        }
+    }
 }

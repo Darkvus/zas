@@ -1,0 +1,427 @@
+import { listen } from "@tauri-apps/api/event";
+import {
+  type PointerEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { api } from "../api";
+import { type Locale, type Message, t, toMessage } from "../i18n";
+import { drawShape, isVisible, type Shape, type Tool } from "./draw";
+import {
+  type Handle,
+  type Point,
+  type Rect,
+  type Size,
+  clampPoint,
+  contains,
+  handleAt,
+  handlePoints,
+  moveRect,
+  rectFrom,
+  resizeRect,
+  toolbarPosition,
+} from "./geometry";
+import {
+  ArrowIcon,
+  CloseIcon,
+  CopyIcon,
+  LineIcon,
+  PenIcon,
+  RectIcon,
+  SaveIcon,
+  UndoIcon,
+} from "./icons";
+
+const COLORS = ["#e5322d", "#f5c211", "#2ec27e", "#3584e4", "#1b1b1f", "#ffffff"];
+const TOOLS: { tool: Tool; icon: () => React.JSX.Element; label: "capture.pen" | "capture.line" | "capture.arrow" | "capture.rect" }[] = [
+  { tool: "pen", icon: PenIcon, label: "capture.pen" },
+  { tool: "line", icon: LineIcon, label: "capture.line" },
+  { tool: "arrow", icon: ArrowIcon, label: "capture.arrow" },
+  { tool: "rect", icon: RectIcon, label: "capture.rect" },
+];
+/** Sizes in screen pixels as the user sees them. */
+const HANDLE = 5;
+const REACH = 10;
+const STROKE = 3;
+const MIN_SELECTION = 4;
+const SAVED_NOTICE_MS = 1200;
+
+type Drag =
+  | { kind: "select"; origin: Point }
+  | { kind: "move"; start: Rect; from: Point }
+  | { kind: "resize"; start: Rect; handle: Handle }
+  | { kind: "draw" };
+
+const CURSORS: Record<Handle, string> = {
+  nw: "nwse-resize",
+  se: "nwse-resize",
+  ne: "nesw-resize",
+  sw: "nesw-resize",
+  n: "ns-resize",
+  s: "ns-resize",
+  e: "ew-resize",
+  w: "ew-resize",
+};
+
+const nextPaint = () =>
+  new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+
+export function Capture() {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const source = useRef<HTMLCanvasElement | null>(null);
+  const drag = useRef<Drag | null>(null);
+
+  const [size, setSize] = useState<Size | null>(null);
+  const [selection, setSelection] = useState<Rect | null>(null);
+  const [shapes, setShapes] = useState<Shape[]>([]);
+  const [draft, setDraft] = useState<Shape | null>(null);
+  const [tool, setTool] = useState<Tool | null>(null);
+  const [color, setColor] = useState(COLORS[0] ?? "#e5322d");
+  const [locale, setLocale] = useState<Locale>("en");
+  const [notice, setNotice] = useState<string | null>(null);
+  /** The bar waits while the selection is being dragged. */
+  const [dragging, setDragging] = useState(false);
+  const [barSize, setBarSize] = useState<Size>({ w: 380, h: 44 });
+
+  const say = useCallback(
+    (message: Message, current: Locale) => setNotice(t(current, message.key, message.params)),
+    [],
+  );
+
+  const close = useCallback(() => {
+    source.current = null;
+    setSize(null);
+    setSelection(null);
+    setShapes([]);
+    setDraft(null);
+    setTool(null);
+    setNotice(null);
+    api.captureClose().catch((reason) => console.error(reason));
+  }, []);
+
+  // A new picture arrives every time a screenshot starts.
+  const load = useCallback(async () => {
+    const buffer = await api.takeScreenshot().catch(() => null);
+    if (!buffer) return;
+    const status = await api.status().catch(() => null);
+    if (status) setLocale(status.locale);
+    const view = new DataView(buffer);
+    const [width, height] = [view.getUint32(0, true), view.getUint32(4, true)];
+    const picture = document.createElement("canvas");
+    picture.width = width;
+    picture.height = height;
+    const pixels = new Uint8ClampedArray(buffer, 8, width * height * 4);
+    picture.getContext("2d")?.putImageData(new ImageData(pixels, width, height), 0, 0);
+    source.current = picture;
+    setSelection(null);
+    setShapes([]);
+    setDraft(null);
+    setTool(null);
+    setNotice(null);
+    setSize({ w: width, h: height });
+    // Only a picture that is already on screen may be shown, or it would flash.
+    await nextPaint();
+    await api.captureShow();
+  }, []);
+
+  useEffect(() => {
+    void load();
+    const stop = listen("capture-ready", () => void load());
+    return () => {
+      stop.then((unlisten) => unlisten(), (reason) => console.error(reason));
+    };
+  }, [load]);
+
+  useLayoutEffect(() => {
+    const element = bar.current;
+    if (element && (element.offsetWidth !== barSize.w || element.offsetHeight !== barSize.h)) {
+      setBarSize({ w: element.offsetWidth, h: element.offsetHeight });
+    }
+  });
+
+  // Picture pixels for every screen pixel, which is more than one on a sharp screen.
+  const scale = size ? size.w / window.innerWidth : 1;
+
+  useEffect(() => {
+    const element = canvas.current;
+    if (element && size) {
+      element.width = size.w;
+      element.height = size.h;
+    }
+  }, [size]);
+
+  useEffect(() => {
+    const element = canvas.current;
+    const picture = source.current;
+    const ctx = element?.getContext("2d");
+    if (!element || !picture || !size || !ctx) return;
+    ctx.drawImage(picture, 0, 0);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+    if (!selection) {
+      ctx.fillRect(0, 0, size.w, size.h);
+      return;
+    }
+    ctx.beginPath();
+    ctx.rect(0, 0, size.w, size.h);
+    ctx.rect(selection.x, selection.y, selection.w, selection.h);
+    ctx.fill("evenodd");
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(selection.x, selection.y, selection.w, selection.h);
+    ctx.clip();
+    for (const shape of draft ? [...shapes, draft] : shapes) drawShape(ctx, shape);
+    ctx.restore();
+
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = scale;
+    ctx.strokeRect(selection.x, selection.y, selection.w, selection.h);
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#5b4cdb";
+    const half = HANDLE * scale;
+    for (const { point } of handlePoints(selection)) {
+      ctx.fillRect(point.x - half, point.y - half, half * 2, half * 2);
+      ctx.strokeRect(point.x - half, point.y - half, half * 2, half * 2);
+    }
+  }, [size, selection, shapes, draft, scale]);
+
+  /** The selection with its annotations, as pixels. */
+  const render = (): HTMLCanvasElement | null => {
+    const picture = source.current;
+    if (!selection || !picture) return null;
+    const [x, y] = [Math.round(selection.x), Math.round(selection.y)];
+    const [w, h] = [Math.max(1, Math.round(selection.w)), Math.max(1, Math.round(selection.h))];
+    const out = document.createElement("canvas");
+    out.width = w;
+    out.height = h;
+    const ctx = out.getContext("2d");
+    if (!ctx) return null;
+    ctx.drawImage(picture, x, y, w, h, 0, 0, w, h);
+    ctx.translate(-x, -y);
+    for (const shape of shapes) drawShape(ctx, shape);
+    return out;
+  };
+
+  const fail = (reason: unknown) => say(toMessage(reason), locale);
+
+  const copy = async () => {
+    const out = render();
+    const ctx = out?.getContext("2d");
+    if (!out || !ctx) return;
+    try {
+      const { data } = ctx.getImageData(0, 0, out.width, out.height);
+      await api.copyImage(out.width, out.height, new Uint8Array(data.buffer, data.byteOffset, data.length));
+      close();
+    } catch (reason) {
+      fail(reason);
+    }
+  };
+
+  const save = async () => {
+    const out = render();
+    if (!out) return;
+    try {
+      const png = await new Promise<Blob | null>((done) => out.toBlob(done, "image/png"));
+      if (!png) throw new Error("no PNG");
+      const path = await api.saveImage(await png.arrayBuffer());
+      setNotice(t(locale, "capture.saved", { path }));
+      setTimeout(close, SAVED_NOTICE_MS);
+    } catch (reason) {
+      fail(reason);
+    }
+  };
+
+  const undo = () => setShapes((current) => current.slice(0, -1));
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const control = event.ctrlKey || event.metaKey;
+      const key = event.key.toLowerCase();
+      if (event.key === "Escape") close();
+      else if (event.key === "Enter" || (control && key === "c")) void copy();
+      else if (control && key === "s") void save();
+      else if (control && key === "z") undo();
+      else return;
+      event.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const toImage = (event: PointerEvent): Point => {
+    const box = event.currentTarget.getBoundingClientRect();
+    return size
+      ? clampPoint(
+          {
+            x: ((event.clientX - box.left) * size.w) / box.width,
+            y: ((event.clientY - box.top) * size.h) / box.height,
+          },
+          size,
+        )
+      : { x: 0, y: 0 };
+  };
+
+  const inside = (rect: Rect, point: Point): Point => ({
+    x: Math.min(Math.max(point.x, rect.x), rect.x + rect.w),
+    y: Math.min(Math.max(point.y, rect.y), rect.y + rect.h),
+  });
+
+  const onDown = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (!size || event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDragging(true);
+    const point = toImage(event);
+    const handle = selection ? handleAt(selection, point, REACH * scale) : null;
+    if (selection && handle) {
+      drag.current = { kind: "resize", start: selection, handle };
+    } else if (selection && contains(selection, point)) {
+      if (tool) {
+        drag.current = { kind: "draw" };
+        setDraft({ tool, color, width: STROKE * scale, points: [point] });
+      } else {
+        drag.current = { kind: "move", start: selection, from: point };
+      }
+    } else {
+      drag.current = { kind: "select", origin: point };
+      setSelection(null);
+      setShapes([]);
+      setTool(null);
+    }
+  };
+
+  const onMove = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (!size) return;
+    const point = toImage(event);
+    const current = drag.current;
+    if (!current) {
+      const handle = selection ? handleAt(selection, point, REACH * scale) : null;
+      event.currentTarget.style.cursor = handle
+        ? CURSORS[handle]
+        : selection && contains(selection, point)
+          ? tool
+            ? "crosshair"
+            : "move"
+          : "crosshair";
+      return;
+    }
+    switch (current.kind) {
+      case "select":
+        setSelection(rectFrom(current.origin, point));
+        break;
+      case "resize":
+        setSelection(resizeRect(current.start, current.handle, point, size));
+        break;
+      case "move":
+        setSelection(moveRect(current.start, point.x - current.from.x, point.y - current.from.y, size));
+        break;
+      case "draw":
+        if (selection) {
+          const next = inside(selection, point);
+          setDraft((shape) =>
+            shape && {
+              ...shape,
+              points: shape.tool === "pen" ? [...shape.points, next] : [shape.points[0] ?? next, next],
+            },
+          );
+        }
+        break;
+    }
+  };
+
+  const onUp = () => {
+    const current = drag.current;
+    drag.current = null;
+    setDragging(false);
+    if (current?.kind === "select" && selection && (selection.w < MIN_SELECTION * scale || selection.h < MIN_SELECTION * scale)) {
+      setSelection(null);
+    }
+    if (current?.kind === "draw" && draft) {
+      if (isVisible(draft)) setShapes((list) => [...list, draft]);
+      setDraft(null);
+    }
+  };
+
+  const chosen = selection && selection.w >= 1 && selection.h >= 1 ? selection : null;
+  const css = (rect: Rect): Rect => ({
+    x: rect.x / scale,
+    y: rect.y / scale,
+    w: rect.w / scale,
+    h: rect.h / scale,
+  });
+  const area = chosen ? css(chosen) : null;
+  const place =
+    area &&
+    toolbarPosition(area, { w: window.innerWidth, h: window.innerHeight }, barSize, 8);
+
+  return (
+    <main className="capture">
+      <canvas
+        ref={canvas}
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+      />
+      {!chosen && <p className="capture-hint">{t(locale, "capture.hint")}</p>}
+      {area && chosen && (
+        <p
+          className="capture-size"
+          style={{ left: area.x, top: area.y > 26 ? area.y - 24 : area.y + 4 }}
+        >
+          {Math.round(chosen.w)} × {Math.round(chosen.h)}
+        </p>
+      )}
+      {place && !dragging && (
+        <div ref={bar} className="capture-bar" style={{ left: place.x, top: place.y }} role="toolbar">
+          {TOOLS.map(({ tool: name, icon: ToolIcon, label }) => (
+            <button
+              key={name}
+              type="button"
+              title={t(locale, label)}
+              aria-label={t(locale, label)}
+              aria-pressed={tool === name}
+              onClick={() => setTool(tool === name ? null : name)}
+            >
+              <ToolIcon />
+            </button>
+          ))}
+          <span className="swatches" role="group" aria-label={t(locale, "capture.color")}>
+            {COLORS.map((swatch) => (
+              <button
+                key={swatch}
+                type="button"
+                className="swatch"
+                style={{ background: swatch }}
+                title={t(locale, "capture.color")}
+                aria-label={`${t(locale, "capture.color")} ${swatch}`}
+                aria-pressed={color === swatch}
+                onClick={() => setColor(swatch)}
+              />
+            ))}
+          </span>
+          <button type="button" title={t(locale, "capture.undo")} aria-label={t(locale, "capture.undo")} disabled={shapes.length === 0} onClick={undo}>
+            <UndoIcon />
+          </button>
+          <button type="button" title={t(locale, "capture.save")} aria-label={t(locale, "capture.save")} onClick={() => void save()}>
+            <SaveIcon />
+          </button>
+          <button type="button" className="primary" title={t(locale, "capture.copy")} aria-label={t(locale, "capture.copy")} onClick={() => void copy()}>
+            <CopyIcon />
+          </button>
+          <button type="button" title={t(locale, "capture.close")} aria-label={t(locale, "capture.close")} onClick={close}>
+            <CloseIcon />
+          </button>
+        </div>
+      )}
+      {notice && (
+        <p className="capture-notice" role="alert">
+          {notice}
+        </p>
+      )}
+    </main>
+  );
+}

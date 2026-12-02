@@ -50,14 +50,14 @@ impl SearchSource for AppCatalog {
             .filter_map(|app| {
                 let score = match_score(query, &app.name)?;
                 Some(Match {
-                    entry: Entry {
-                        id: ResultId(format!("app:{}", app.id)),
-                        title: app.name.clone(),
-                        kind: EntryKind::Application,
-                        action: Action::LaunchApp {
+                    entry: Entry::new(
+                        ResultId(format!("app:{}", app.id)),
+                        app.name.clone(),
+                        EntryKind::Application,
+                        Action::LaunchApp {
                             app_id: app.id.clone(),
                         },
-                    },
+                    ),
                     score,
                 })
             })
