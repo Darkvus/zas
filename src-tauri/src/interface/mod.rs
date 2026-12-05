@@ -1,8 +1,13 @@
 //! Everything the user touches: commands for the UI, hotkey, tray and window.
 
+mod capture;
 mod commands;
 mod hotkey;
+mod icons;
 mod preferences;
+mod runner;
+mod scripts;
+mod settings_window;
 mod tray;
 mod view;
 mod window;
@@ -13,14 +18,20 @@ use std::time::Duration;
 
 use tauri::{AppHandle, DeviceEventFilter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
-use zas_core::application::{AppCatalog, Launcher};
+use zas_core::application::{
+    ActionRouter, AppCatalog, Builtin, Calculator, Launcher, PortSource, ProjectCatalog,
+    ProjectScanner, Usage, DEFAULT_ROOTS,
+};
+use zas_core::infrastructure::StdExecutor;
 
-use crate::infrastructure::apps::{installed_apps, WindowsRunner};
+use crate::infrastructure::apps::installed_apps;
 use crate::infrastructure::settings::SettingsStore;
 use preferences::Preferences;
 
 /// How often the list of applications is read again.
 const APP_SCAN_INTERVAL: Duration = Duration::from_secs(10 * 60);
+/// How often the git state of the WSL projects is read again.
+const PROJECT_SCAN_INTERVAL: Duration = Duration::from_secs(2 * 60);
 
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
@@ -39,27 +50,79 @@ pub fn run() -> tauri::Result<()> {
         .plugin(hotkey::plugin())
         .invoke_handler(tauri::generate_handler![
             commands::search,
+            commands::app_icon,
             commands::run,
             commands::hide,
             commands::status,
             commands::set_hotkey,
+            commands::cancel_run,
+            settings_window::settings,
+            settings_window::set_capture_hotkey,
+            settings_window::set_language,
+            settings_window::set_autostart,
+            settings_window::open_commands_folder,
+            settings_window::edit_commands,
+            settings_window::set_editor,
+            settings_window::open_settings_file,
+            capture::take_screenshot,
+            capture::capture_show,
+            capture::capture_close,
+            capture::copy_image,
+            capture::save_image,
         ])
         .setup(|app| {
             let directory = app.path().config_dir()?.join("Zas");
             let catalog = Arc::new(AppCatalog::default());
             scan_apps_in_background(Arc::clone(&catalog));
-            app.manage(Launcher::new(vec![catalog], Box::new(WindowsRunner)));
-
             let preferences = Preferences::load(SettingsStore::new(&directory));
+            let projects = Arc::new(ProjectCatalog::default());
+            scan_projects_in_background(Arc::clone(&projects), app.handle().clone());
+            let commands = scripts::Commands::load(&directory, app.handle());
+            let scripts = commands.source();
+            let builtin = Arc::new(Builtin::new(commands.root().to_path_buf()));
+            let usage = Arc::new(Usage::open(directory.join("usage.json")));
+            app.manage(
+                Launcher::new(
+                    vec![
+                        Arc::new(Calculator),
+                        catalog,
+                        projects,
+                        Arc::new(PortSource::new(Arc::new(StdExecutor))),
+                        Arc::clone(&scripts) as _,
+                        builtin,
+                    ],
+                    Box::new(ActionRouter::new(
+                        scripts,
+                        Box::new(runner::AppRunner::new(app.handle().clone())),
+                    )),
+                )
+                .with_usage(usage),
+            );
+            app.manage(commands);
+            app.manage(icons::Icons::default());
+
             let hotkey = hotkey::Hotkey::start(app.handle(), &preferences);
+            app.manage(capture::Capture::new(
+                &preferences.settings().capture_hotkey,
+            ));
+            capture::register(app.handle());
             app.manage(preferences);
             app.manage(hotkey);
             tray::create(app)?;
             Ok(())
         })
         .on_window_event(|window, event| match event {
+            // The screenshot window stays until the user is done with it.
+            WindowEvent::CloseRequested { api, .. } if window.label() == "capture" => {
+                api.prevent_close();
+                capture::finish(window.app_handle());
+            }
+            _ if window.label() != "main" => {}
             // A problem stays on screen until it is solved or dismissed with Esc.
-            WindowEvent::Focused(false) if !needs_attention(window.app_handle()) => {
+            WindowEvent::Focused(false)
+                if !needs_attention(window.app_handle())
+                    && !command_running(window.app_handle()) =>
+            {
                 window::hide(window.app_handle())
             }
             // Alt+F4 hides the launcher; "Quit" in the tray ends it.
@@ -79,6 +142,12 @@ pub fn run() -> tauri::Result<()> {
     Ok(())
 }
 
+/// A command that shows its output keeps the window until it ends or is stopped.
+fn command_running(app: &AppHandle) -> bool {
+    app.try_state::<scripts::Commands>()
+        .is_some_and(|commands| commands.is_running())
+}
+
 fn needs_attention(app: &AppHandle) -> bool {
     app.try_state::<hotkey::Hotkey>()
         .is_some_and(|hotkey| hotkey.status().problem.is_some())
@@ -92,5 +161,23 @@ fn scan_apps_in_background(catalog: Arc<AppCatalog>) {
             Err(error) => eprintln!("Cannot list the installed applications: {error}"),
         }
         thread::sleep(APP_SCAN_INTERVAL);
+    });
+}
+
+/// Reads the projects of every WSL distribution now and then. The roots are read
+/// from the settings each time, so a change applies without a restart. Where WSL
+/// is not installed the list stays empty.
+fn scan_projects_in_background(catalog: Arc<ProjectCatalog>, app: AppHandle) {
+    thread::spawn(move || loop {
+        let roots = app
+            .try_state::<Preferences>()
+            .map(|preferences| preferences.settings().project_roots)
+            // Until the settings are loaded, which only takes a moment.
+            .unwrap_or_else(|| DEFAULT_ROOTS.map(String::from).into());
+        match ProjectScanner::new(&StdExecutor).scan_all(&roots) {
+            Ok(found) => catalog.replace(found),
+            Err(error) => eprintln!("Cannot look for WSL projects: {error:?}"),
+        }
+        thread::sleep(PROJECT_SCAN_INTERVAL);
     });
 }

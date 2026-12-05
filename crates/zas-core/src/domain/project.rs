@@ -1,0 +1,160 @@
+//! Git projects that live inside a WSL distribution.
+
+use super::ProcessSpec;
+use std::path::PathBuf;
+
+/// What a project is opened with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProjectTool {
+    /// Visual Studio Code, attached to the distribution (Remote WSL).
+    Code,
+    /// A Windows Terminal tab in the project folder.
+    Terminal,
+    /// Claude Code, in a Windows Terminal tab in the project folder.
+    Claude,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Project {
+    pub distro: String,
+    /// Absolute path inside the distribution.
+    pub path: String,
+    pub branch: Option<String>,
+    /// There are changes to tracked files that are not committed.
+    pub dirty: bool,
+}
+
+impl Project {
+    /// The folder's own name.
+    pub fn name(&self) -> &str {
+        self.path
+            .rsplit('/')
+            .find(|p| !p.is_empty())
+            .unwrap_or(&self.path)
+    }
+}
+
+/// Whether `distro` can be passed to `wsl.exe` and shown as it is.
+pub fn is_safe_distro(distro: &str) -> bool {
+    !distro.is_empty()
+        && !distro.starts_with('-')
+        && distro
+            .chars()
+            .all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | '.'))
+}
+
+/// Whether `path` can be handed to Windows Terminal, which reads `;` as the end of
+/// a command, and to `wsl.exe` without being taken for an option.
+pub fn is_safe_path(path: &str) -> bool {
+    path.starts_with('/') && !path.chars().any(|c| c.is_control() || c == ';')
+}
+
+/// Reads what the scan script prints: `path<TAB>branch<TAB>0 or 1` per line.
+/// Lines that cannot be used are left out instead of failing the whole scan.
+pub fn parse_projects(distro: &str, text: &str) -> Vec<Project> {
+    if !is_safe_distro(distro) {
+        return Vec::new();
+    }
+    text.lines()
+        .filter_map(|line| {
+            let mut fields = line.trim_end_matches('\r').split('\t');
+            let path = fields.next()?;
+            let branch = fields.next()?;
+            let dirty = fields.next()?;
+            if fields.next().is_some() || !is_safe_path(path) || path == "/" {
+                return None;
+            }
+            Some(Project {
+                distro: distro.to_owned(),
+                path: path.to_owned(),
+                branch: (!branch.is_empty()).then(|| branch.to_owned()),
+                dirty: dirty == "1",
+            })
+        })
+        .collect()
+}
+
+/// The process that opens a project. Nothing here goes through a shell: the pieces
+/// are separate arguments, and the only command line is a constant.
+pub fn launch_spec(distro: &str, path: &str, tool: ProjectTool) -> Result<ProcessSpec, String> {
+    if !is_safe_distro(distro) || !is_safe_path(path) {
+        return Err("that project cannot be opened".into());
+    }
+    let strings = |parts: &[&str]| parts.iter().map(|p| (*p).to_owned()).collect::<Vec<_>>();
+    let (program, args) = match tool {
+        ProjectTool::Code => (
+            "wsl.exe",
+            strings(&["-d", distro, "--cd", path, "-e", "code", "."]),
+        ),
+        ProjectTool::Terminal => (
+            "wt.exe",
+            strings(&["new-tab", "wsl.exe", "-d", distro, "--cd", path]),
+        ),
+        ProjectTool::Claude => (
+            "wt.exe",
+            strings(&[
+                "new-tab", "wsl.exe", "-d", distro, "--cd", path, "-e", "bash", "-lc", "claude",
+            ]),
+        ),
+    };
+    Ok(ProcessSpec {
+        program: program.into(),
+        args,
+        cwd: PathBuf::from("."),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_one_project_per_line() {
+        let text = "/home/a/zas\tmain\t1\n/home/a/old\t\t0\n";
+        let found = parse_projects("Ubuntu", text);
+        assert_eq!(found.len(), 2);
+        assert_eq!(found[0].name(), "zas");
+        assert_eq!(found[0].branch.as_deref(), Some("main"));
+        assert!(found[0].dirty);
+        assert_eq!(found[1].branch, None);
+        assert!(!found[1].dirty);
+    }
+
+    #[test]
+    fn skips_lines_that_are_not_projects() {
+        let text = "garbage\n/ok/x\tmain\t0\n/semi;colon\tmain\t0\nrelative/p\tm\t0\n/a\tb\t0\textra\n/\tm\t0\n";
+        let found = parse_projects("Ubuntu", text);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].path, "/ok/x");
+    }
+
+    #[test]
+    fn windows_line_endings_are_tolerated() {
+        assert_eq!(parse_projects("Ubuntu", "/p/x\tmain\t0\r\n").len(), 1);
+    }
+
+    #[test]
+    fn a_distro_name_that_looks_like_an_option_is_refused() {
+        assert!(parse_projects("--exec", "/p/x\tmain\t0").is_empty());
+        assert!(launch_spec("-d", "/p", ProjectTool::Code).is_err());
+        assert!(launch_spec("Ubuntu", "/p;calc", ProjectTool::Terminal).is_err());
+    }
+
+    #[test]
+    fn code_attaches_vs_code_through_the_distro() {
+        let spec = launch_spec("Ubuntu", "/home/a/my proj", ProjectTool::Code).unwrap();
+        assert_eq!(spec.program, "wsl.exe");
+        assert_eq!(
+            spec.args,
+            ["-d", "Ubuntu", "--cd", "/home/a/my proj", "-e", "code", "."]
+        );
+    }
+
+    #[test]
+    fn the_path_stays_one_argument() {
+        let spec = launch_spec("Ubuntu", "/a/b & c", ProjectTool::Claude).unwrap();
+        assert_eq!(spec.program, "wt.exe");
+        assert!(spec.args.contains(&"/a/b & c".to_owned()));
+        assert_eq!(spec.args.last().map(String::as_str), Some("claude"));
+    }
+}

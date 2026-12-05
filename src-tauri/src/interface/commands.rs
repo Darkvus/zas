@@ -1,15 +1,20 @@
+use tauri::ipc::Response;
 use tauri::{AppHandle, State};
 use zas_core::application::Launcher;
-use zas_core::domain::ResultId;
+use zas_core::domain::{Action, Message, ResultId};
 
 use super::hotkey::Hotkey;
+use super::icons::Icons;
 use super::preferences::Preferences;
-use super::view::{kind_name, MessageView, ResultView, StatusView};
+use super::scripts::Commands;
+use super::view::{kind_name, MessageView, RanView, ResultView, StatusView};
 use super::window;
 
-const MAX_RESULTS: usize = 8;
+/// The list scrolls, so this only keeps a broad query from sending everything.
+const MAX_RESULTS: usize = 20;
 
-#[tauri::command]
+/// Off the main thread: a script may take up to two seconds to answer.
+#[tauri::command(async)]
 pub fn search(launcher: State<'_, Launcher>, query: String) -> Vec<ResultView> {
     launcher
         .search(&query, MAX_RESULTS)
@@ -17,19 +22,54 @@ pub fn search(launcher: State<'_, Launcher>, query: String) -> Vec<ResultView> {
         .map(|entry| ResultView {
             id: entry.id.0,
             title: entry.title,
+            subtitle: entry.subtitle,
+            reason: entry.reason.map(MessageView::from),
+            hint: entry.hint.map(MessageView::from),
+            badge: entry.badge,
+            icon: match entry.action {
+                Action::LaunchApp { app_id } => Some(app_id),
+                _ => None,
+            },
             kind: kind_name(entry.kind),
         })
         .collect()
 }
 
+/// The picture of an application's icon, cached: reading it from the shell is slow.
+/// Off the main thread, and the UI only asks for the ones it shows.
+#[tauri::command(async)]
+pub fn app_icon(icons: State<'_, Icons>, id: String) -> Result<Response, MessageView> {
+    icons.get(&id).map(Response::new).map_err(|reason| {
+        Message::new("error.unexpected")
+            .with("reason", reason)
+            .into()
+    })
+}
+
 #[tauri::command]
-pub fn run(app: AppHandle, launcher: State<'_, Launcher>, id: String) -> Result<(), MessageView> {
+pub fn run(
+    app: AppHandle,
+    launcher: State<'_, Launcher>,
+    id: String,
+    choice: Option<usize>,
+) -> Result<RanView, MessageView> {
     // Run before hiding: the new program may only take the focus while we hold it.
-    launcher
-        .run(&ResultId(id))
+    let ran = launcher
+        .run(&ResultId(id), choice.unwrap_or(0))
         .map_err(|error| error.message())?;
-    window::hide(&app);
-    Ok(())
+    // A command that shows its output needs the window to show it in.
+    if !ran.keep_open {
+        window::hide(&app);
+    }
+    Ok(RanView {
+        complete: ran.complete,
+        notice: ran.notice.map(MessageView::from),
+    })
+}
+
+#[tauri::command]
+pub fn cancel_run(commands: State<'_, Commands>) {
+    commands.cancel_run();
 }
 
 #[tauri::command]

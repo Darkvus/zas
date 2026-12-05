@@ -1,24 +1,35 @@
+/* The launcher */
+
 :root {
   --background: #ffffff;
-  --text: #1b1b1f;
-  --muted: #6b6b76;
+  --surface: #eef0f8;
+  --selected: #e9ecfa;
+  --text: #1b1d2a;
+  --muted: #6a6e85;
   --accent: #5b4cdb;
   --on-accent: #ffffff;
-  --line: #e4e4ea;
+  --line: #e1e3ee;
   --warning: #fff4d6;
+  --ok: #1a7f4b;
+  --danger: #c0392b;
   font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   color: var(--text);
-  background: var(--background);
+  background: transparent;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #1f1f23;
-    --text: #ececf1;
-    --muted: #9a9aa6;
-    --accent: #6f61e8;
-    --line: #34343b;
+    --background: #161b2f;
+    --surface: #262d49;
+    --selected: #212845;
+    --text: #e8eaf5;
+    --muted: #98a0bf;
+    --accent: #8493ff;
+    --on-accent: #0f1226;
+    --line: #2b3252;
     --warning: #4a3b12;
+    --ok: #5fd08f;
+    --danger: #ff8a80;
   }
 }
 
@@ -30,19 +41,41 @@
 
 body {
   overflow: hidden;
+  background: transparent;
   user-select: none;
 }
 
-.query {
-  width: 100%;
+/* The window is transparent, so the panel draws its own rounded corners. */
+.panel {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--background);
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   height: 64px;
-  padding: 0 20px;
+  padding: 0 22px;
+  color: var(--muted);
+}
+
+.query {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
   border: 0;
   outline: 0;
   font: inherit;
-  font-size: 22px;
-  color: inherit;
+  font-size: 18px;
+  color: var(--text);
   background: transparent;
+}
+
+.query::placeholder {
+  color: var(--muted);
 }
 
 .results {
@@ -50,68 +83,353 @@ body {
 }
 
 .results:not(:empty) {
-  padding: 6px;
+  max-height: 420px;
+  padding: 4px 8px 8px;
+  overflow-y: auto;
   border-top: 1px solid var(--line);
 }
 
-.results li {
+.group ul {
+  list-style: none;
+}
+
+.section {
+  padding: 10px 12px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.results li[role="option"] {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  height: 44px;
-  padding: 0 14px;
+  gap: 14px;
+  min-height: 48px;
+  padding: 6px 12px;
   border-radius: 8px;
   cursor: pointer;
 }
 
 .results li[aria-selected="true"] {
-  color: var(--on-accent);
-  background: var(--accent);
+  background: var(--selected);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
-.title {
+/* The tile with a keyword, or the first letter of the name. */
+.badge {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface);
+}
+
+/* Keywords share one width, so that the names line up. */
+.results li[data-kind="keyword"] .badge {
+  width: 58px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.title,
 .subtitle {
-  flex-shrink: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.title {
+  font-size: 14px;
+}
+
+.subtitle {
   font-size: 12px;
   color: var(--muted);
 }
 
-li[aria-selected="true"] .subtitle {
-  color: inherit;
+.results li[data-kind="scriptError"] .title {
+  white-space: normal;
+  font-size: 13px;
 }
 
 .empty {
-  padding: 14px 20px;
+  padding: 14px 22px;
   border-top: 1px solid var(--line);
   color: var(--muted);
 }
 
 .notice {
-  padding: 12px 20px;
+  padding: 12px 22px;
   border-top: 1px solid var(--line);
   background: var(--warning);
   font-size: 13px;
 }
 
-.notice form {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
+.done {
+  padding: 10px 22px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--ok);
 }
 
-.notice input,
-.notice button {
-  padding: 4px 10px;
-  border: 1px solid var(--line);
+/* The screenshot window */
+
+:root.capture-view,
+:root.capture-view body {
+  background: #000;
+}
+
+.capture canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.capture-hint,
+.capture-size,
+.capture-notice {
+  position: fixed;
+  padding: 6px 12px;
   border-radius: 6px;
-  font: inherit;
-  color: inherit;
+  font-size: 13px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+
+.capture-hint {
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.capture-size {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.capture-notice {
+  bottom: 24px;
+  left: 50%;
+  max-width: 80vw;
+  transform: translateX(-50%);
+  background: #4a3b12;
+}
+
+.capture-bar {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
   background: var(--background);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.capture-bar button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+
+.capture-bar button:hover:not(:disabled) {
+  background: var(--line);
+}
+
+.capture-bar button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.capture-bar button[aria-pressed="true"]:not(.swatch) {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.capture-bar .primary {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.swatches {
+  display: flex;
+  gap: 4px;
+  margin: 0 6px;
+}
+
+.capture-bar .swatch {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+}
+
+.capture-bar .swatch[aria-pressed="true"] {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* The output of a command */
+
+.job {
+  border-top: 1px solid var(--line);
+}
+
+.job-status {
+  padding: 10px 20px 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.job-status.ok {
+  color: var(--ok);
+}
+
+.job-status.bad {
+  color: var(--danger);
+}
+
+.job-output {
+  max-height: 300px;
+  margin: 0;
+  padding: 6px 20px 14px;
+  overflow: auto;
+  font: 12.5px/1.5 "Cascadia Mono", Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  outline: 0;
+  user-select: text;
+}
+
+.job-output .err {
+  color: var(--danger);
+}
+
+/* App icons fill the tile. */
+.badge.icon {
+  min-width: 32px;
+  padding: 0;
+  background: transparent;
+}
+
+.badge.icon img {
+  display: block;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+/* The settings window is an ordinary one. */
+.settings-view body {
+  overflow: auto;
+  background: var(--background);
+}
+
+.settings {
+  display: grid;
+  gap: 22px;
+  padding: 24px 28px 32px;
+}
+
+.settings h1 {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field > label,
+.field > .label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.field .help {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.field .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.settings button,
+.settings select {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.settings button:hover {
+  border-color: var(--accent);
+}
+
+.settings .keys {
+  min-width: 190px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.settings .keys.recording {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.settings .check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.settings .error {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--danger);
+  background: var(--surface);
+}
+
+.keys {
+  padding: 8px 22px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
 }

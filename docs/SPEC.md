@@ -1,6 +1,6 @@
 # Zas: specification
 
-Status: **approved on 2026-11-30**, phase 1 done.
+Status: **approved on 2026-11-30**, phases 1, 3, 4 and 5 done, phase 2 without file search (4 and 5 brought forward on 2026-12-02).
 
 ## 1. Problem
 
@@ -62,10 +62,12 @@ Non-goals for v1
 
 | ID | Requirement | Acceptance criteria |
 |----|-------------|---------------------|
-| F4.1 | Definition | A folder per command with a manifest: keyword, executable, runtime (`windows` or a WSL distro). |
+| F4.1 | Definition | A folder per command with a `command.toml`: keyword, script, runtime (`windows` or a WSL distro). Any script type: the program comes from the extension or from `command`. See [COMMANDS.md](COMMANDS.md). |
 | F4.2 | Protocol | The query arrives as one process argument. The script prints JSON on stdout. |
 | F4.3 | Safety | Never build a shell string from the query. 2 s timeout, 1 MB output limit, previous run killed on new input. |
 | F4.4 | Errors | Invalid output or a non-zero exit shows an error result with the reason. |
+| F4.5 | Run mode | `mode = "run"` runs the script with the query on `Enter` and shows its output live in the launcher, which stays open while it runs. `Esc` stops it. `show_output = false` runs it on its own instead. No time limit; 1 MB output limit. |
+| F4.6 | Keyword | A command is addressed by `keyword␠query`. The keyword alone does not claim the query, so it cannot hide applications. |
 
 Script output, version 1:
 
@@ -83,6 +85,27 @@ Script output, version 1:
 ```
 
 Allowed actions: `open_url` (http and https only), `copy`, `open_path`.
+
+### Phase 5: screenshot
+
+Local only: nothing is uploaded, in line with the rule that the app makes no network
+requests of its own.
+
+| ID | Requirement | Acceptance criteria |
+|----|-------------|---------------------|
+| F5.1 | Shortcut | `PrintScreen` by default, `capture_hotkey` in the settings file, empty turns it off. Also in the tray menu. If the shortcut cannot be registered, the tray entry still works. |
+| F5.2 | Picture first | The screen under the cursor is captured before any Zas window opens, so Zas is never in the picture. The launcher is hidden first if it is open. |
+| F5.3 | Selection | Drag to select. The selection can be moved and resized by its handles, shows its size in pixels, and a new drag outside it starts another. |
+| F5.4 | Annotations | Pen, line, arrow, rectangle; six colours; undo. They are clipped to the selection. |
+| F5.5 | Output | `Enter` or `Ctrl+C` copies the selection to the clipboard; `Ctrl+S` saves a PNG in `Pictures\Zas` and never overwrites a file; `Esc` closes. |
+| F5.6 | Fidelity | The copy and the file are the selected pixels at the screen's own resolution, not scaled. |
+
+Known limits of the screenshot
+
+- Windows 11 gives `PrintScreen` to the Snipping Tool. Turn that off in *Settings, Accessibility, Keyboard*, or choose another `capture_hotkey`.
+- Only the screen under the cursor is captured, not all screens at once.
+- Protected video (DRM) is black in the picture, as in every screenshot tool that uses GDI.
+- No text tool and no upload yet.
 
 Known limits of `Win+Space`
 
@@ -107,8 +130,9 @@ Targets are measured, not assumed; each phase ends with the numbers.
 ```
 zas/
   crates/zas-core/      pure Rust, tested on Linux and Windows
-    domain/               SearchResult, Action, ranking, matching, ports, projects
-    application/          search use case, SearchSource and ActionRunner traits
+    domain/               SearchResult, Action, ranking, matching, script manifest and output
+    application/          search use case, SearchSource and ActionRunner traits, script source
+    infrastructure/       adapters that need only std (script processes, command folders)
   src-tauri/
     infrastructure/       Start menu, WSL, ports, Everything, scripts, storage
     interface/            Tauri commands, hotkey, tray, window
@@ -151,7 +175,25 @@ Each step starts with a failing test where the behaviour is testable without Win
 | D3 | File search depends on Everything being installed | Skip F2.3 until phase 3 is done, then decide |
 | D4 | First release scope | Phases 1 and 3; phase 2 and 4 afterwards |
 
-## 8. Phase 1 results (2026-12-01)
+## 8. Phase 4 results (2026-12-02)
+
+Tested with real scripts on one Windows PC, through the same code the app uses:
+Python, PowerShell, a batch file and bash in WSL (Ubuntu). The query
+`a b & echo "pwned" | é ñ 日本 ^ % !x!` reached Python as one untouched argument; an
+empty query reached `wsl.exe` as an empty argument. Timeout, output limit,
+cancellation and the process tree are tested on Linux (`sh`) and Windows (`cmd`).
+
+## 9. Phase 5 results (2026-12-02)
+
+Driven on a real Windows PC with simulated keys and mouse, and the screen
+photographed: the window opens over the second monitor only, shows the picture dimmed,
+a drag gives a `1000 × 350` selection with its tool bar, and a rectangle and a pen
+stroke end up in the saved PNG, which is exactly 1000 x 350. `Enter` put a 400 x 300
+picture on the clipboard with the right colours, `Esc` closed the window, and a second
+screenshot worked afterwards. Idle memory with both windows created: 37 MB.
+Colour order and row padding of the clipboard bitmap are unit tested.
+
+## 10. Phase 1 results (2026-12-01)
 
 Measured on one Windows PC (two 2560x1440 screens) with simulated key presses.
 

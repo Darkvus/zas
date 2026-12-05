@@ -13,11 +13,13 @@ use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 use zas_core::application::{ActionRunner, InstalledApp};
 use zas_core::domain::Action;
 
+use super::clipboard;
+
 /// COM for the current thread, released when dropped.
-struct Com;
+pub(super) struct Com;
 
 impl Com {
-    fn init() -> windows::core::Result<Self> {
+    pub(super) fn init() -> windows::core::Result<Self> {
         // SAFETY: paired with `CoUninitialize` in `drop`, on the same thread.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.ok()?;
         Ok(Self)
@@ -72,14 +74,27 @@ pub struct WindowsRunner;
 impl ActionRunner for WindowsRunner {
     fn run(&self, action: &Action) -> Result<(), String> {
         match action {
-            Action::LaunchApp { app_id } => launch(app_id),
+            Action::LaunchApp { app_id } => shell_open(&format!("shell:AppsFolder\\{app_id}")),
+            // The scheme was checked when the script's output was read.
+            Action::OpenUrl { url } => shell_open(url),
+            Action::OpenPath { path } => shell_open(path),
+            Action::Copy { text } => clipboard::copy_text(text),
+            // Handled before it gets here: by the router that knows the commands, by
+            // the app itself, or by the launcher when it only fills the search box.
+            Action::RunScript { .. }
+            | Action::Capture
+            | Action::Settings
+            | Action::OpenProject { .. }
+            | Action::StopProcess { .. }
+            | Action::Complete { .. } => Err("that cannot be done from here".into()),
         }
     }
 }
 
-fn launch(app_id: &str) -> Result<(), String> {
+/// What double-clicking `target` in Explorer would do.
+fn shell_open(target: &str) -> Result<(), String> {
     let _com = Com::init().map_err(|error| error.to_string())?;
-    let target = HSTRING::from(format!("shell:AppsFolder\\{app_id}"));
+    let target = HSTRING::from(target);
     // SAFETY: every string is null terminated and outlives the call.
     let outcome = unsafe {
         ShellExecuteW(

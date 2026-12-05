@@ -8,7 +8,7 @@ use zas_core::domain::{EntryKind, Message};
 /// Tells the UI that the language or the shortcut changed.
 pub const SETTINGS_CHANGED: &str = "settings-changed";
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize)]
 pub struct MessageView {
     key: &'static str,
     params: BTreeMap<&'static str, String>,
@@ -27,13 +27,38 @@ impl From<Message> for MessageView {
 pub struct ResultView {
     pub id: String,
     pub title: String,
+    /// Replaces the name of the kind under the title.
+    pub subtitle: Option<String>,
+    /// Replaces the title with a translated message.
+    pub reason: Option<MessageView>,
+    /// Replaces the name of the kind under the title, translated.
+    pub hint: Option<MessageView>,
+    /// What the tile beside the title shows, instead of its first letter.
+    pub badge: Option<String>,
+    /// The application whose icon the tile shows.
+    pub icon: Option<String>,
     pub kind: &'static str,
 }
 
 pub fn kind_name(kind: EntryKind) -> &'static str {
     match kind {
         EntryKind::Application => "application",
+        EntryKind::Keyword => "keyword",
+        EntryKind::Script => "script",
+        EntryKind::ScriptError => "scriptError",
+        EntryKind::Project => "project",
+        EntryKind::Port => "port",
+        EntryKind::Calculation => "calculation",
     }
+}
+
+/// What the window does after a result was run.
+#[derive(Debug, Serialize)]
+pub struct RanView {
+    /// Text to put in the search box, for a suggestion.
+    pub complete: Option<String>,
+    /// To show for a moment before the window closes.
+    pub notice: Option<MessageView>,
 }
 
 #[derive(Debug, Serialize)]

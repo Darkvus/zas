@@ -5,6 +5,15 @@
 A keyboard launcher for Windows developers who work with WSL. *¡Zas!* is the
 Spanish for something happening in a flash.
 
+## Install
+
+Download `zas-v0.4.0-windows-x64.exe` from the
+[latest release](https://github.com/Darkvus/zas/releases/latest), check it against
+`SHA256SUMS.txt`, and run it. There is no installer; Zas lives in the tray.
+The file is not code-signed yet, so SmartScreen may ask you to confirm.
+
+With [Scoop](https://scoop.sh): `scoop install https://raw.githubusercontent.com/Darkvus/zas/main/packaging/scoop/zas.json`
+
 ## Status
 
 Early development. Today Zas opens applications. The WSL features that give it a
@@ -13,11 +22,36 @@ reason to exist come next:
 | Phase | Content | State |
 |-------|---------|-------|
 | 1 | Open applications | Done |
-| 2 | Ranking by use, calculator, file search | Planned |
-| 3 | WSL projects with their git state, ports | Next |
-| 4 | Your own commands, as scripts that return JSON | Planned |
+| 2 | Ranking by use, calculator, file search | Ranking and calculator done; file search planned |
+| 3 | WSL projects with their git state, ports | Done, to be checked by hand on more PCs |
+| 4 | Your own commands, as scripts of any type that return JSON | Done, see [docs/COMMANDS.md](docs/COMMANDS.md) |
+| 5 | Screenshot: select, annotate, copy or save (no upload) | Done |
 
 The full scope is in [docs/SPEC.md](docs/SPEC.md).
+
+## WSL projects and ports
+
+Type part of a project's name: Zas lists the git repositories of your WSL
+distributions with their branch and a `●` when there are uncommitted changes.
+
+| Key | Opens |
+|-----|-------|
+| `Enter` | VS Code, attached to the distribution (Remote WSL) |
+| `Ctrl+Enter` | A Windows Terminal tab in the folder |
+| `Shift+Enter` | Claude Code in a Windows Terminal tab |
+
+Type `port 8000` to see what listens on it, in Windows or in WSL. `Enter` opens
+`http://localhost:8000`; a second result stops the process (it is never offered when
+the owner is unknown). Projects are searched under `~/proyectos` and `~/projects`;
+change `project_roots` in the settings file.
+
+## Calculator and ranking
+
+Type a sum such as `2*(3+4)` or `sqrt(16)+2` and `Enter` copies the answer. Zas reads
+the text itself; nothing is evaluated by a shell. Operators: `+ - * / % ^`, brackets,
+`pi`, `e`, and `sqrt abs round floor ceil sin cos tan ln log`.
+
+What you pick often and lately moves up. The counts stay in `%APPDATA%\Zas\usage.json`.
 
 ## Use
 
@@ -28,14 +62,15 @@ The full scope is in [docs/SPEC.md](docs/SPEC.md).
 | `Enter` | Launch |
 | `Esc` | Close |
 
-The tray icon opens the launcher and the settings file, changes the language,
-turns on "Start with Windows" (off by default) and quits.
+Applications show their own icons. The settings window (type `settings` in the
+launcher, or use the tray icon) changes both shortcuts by recording the keys you
+press, the language and "Start with Windows" (off by default).
 
 Zas speaks English and Spanish and follows the Windows display language unless you
 choose one.
 
-Settings live in `%APPDATA%\Zas\settings.toml`. Edits to the file apply on the
-next start:
+Settings live in `%APPDATA%\Zas\settings.toml`, which the settings window writes
+for you. Edits made by hand apply on the next start:
 
 ```toml
 hotkey = "Win+Space"
@@ -94,3 +129,16 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). To add or improve a language, see
 ## License
 
 [GPL-3.0](LICENSE).
+
+## Screenshot
+
+Press `PrintScreen` (or *Take a screenshot* in the tray menu), drag over the area you
+want, draw on it if you like, then `Enter` copies it and `Ctrl+S` saves a PNG in
+`Pictures\Zas`. `Esc` cancels. Nothing is uploaded.
+
+Windows 11 gives `PrintScreen` to the Snipping Tool by default. Turn that off in
+*Settings, Accessibility, Keyboard*, or pick another shortcut in `settings.toml`:
+
+```toml
+capture_hotkey = "Ctrl+Shift+S"   # empty turns the screenshot off
+```

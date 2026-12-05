@@ -1,0 +1,16 @@
+# Draft singleton manifest. Submit it to microsoft/winget-pkgs by hand (it needs
+# a pull request there), after checking it with: winget validate
+PackageIdentifier: Darkvus.Zas
+PackageVersion: 0.4.0
+PackageName: Zas
+Publisher: Darkvus
+License: GPL-3.0-only
+ShortDescription: Keyboard launcher for Windows developers who work with WSL
+PackageUrl: https://github.com/Darkvus/zas
+Installers:
+  - Architecture: x64
+    InstallerType: portable
+    InstallerUrl: https://github.com/Darkvus/zas/releases/download/v0.4.0/zas-v0.4.0-windows-x64.exe
+    InstallerSha256: 238139DC3EE4F901517D9907CDC80FC621B631611F69395CAFE858A94FA9A802
+ManifestType: singleton
+ManifestVersion: 1.6.0

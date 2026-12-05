@@ -1,0 +1,7 @@
+# Type "wp bloom" to find a folder in ~/proyectos inside WSL.
+# Runs in WSL's default distribution; use runtime = "wsl:Ubuntu" to pick one.
+name = "WSL projects (bash)"
+keyword = "wp"
+description = "Folders in ~/proyectos; Enter opens them in Explorer"
+runtime = "wsl"
+run = "projects.sh"
