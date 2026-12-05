@@ -51,10 +51,11 @@ pub fn run(
     app: AppHandle,
     launcher: State<'_, Launcher>,
     id: String,
+    choice: Option<usize>,
 ) -> Result<RanView, MessageView> {
     // Run before hiding: the new program may only take the focus while we hold it.
     let ran = launcher
-        .run(&ResultId(id))
+        .run(&ResultId(id), choice.unwrap_or(0))
         .map_err(|error| error.message())?;
     // A command that shows its output needs the window to show it in.
     if !ran.keep_open {

@@ -2,7 +2,9 @@
 
 use tauri::AppHandle;
 use zas_core::application::ActionRunner;
-use zas_core::domain::Action;
+use zas_core::application::ScriptExecutor;
+use zas_core::domain::{launch_spec, Action};
+use zas_core::infrastructure::StdExecutor;
 
 use super::{capture, settings_window};
 use crate::infrastructure::apps::WindowsRunner;
@@ -31,6 +33,10 @@ impl ActionRunner for AppRunner {
             Action::Settings => {
                 settings_window::open(&self.app);
                 Ok(())
+            }
+            Action::OpenProject { distro, path, tool } => {
+                let spec = launch_spec(distro, path, *tool)?;
+                StdExecutor.start(&spec)
             }
             other => self.windows.run(other),
         }

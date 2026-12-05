@@ -70,7 +70,8 @@ pub struct Ran {
 pub struct Launcher {
     sources: Vec<Arc<dyn SearchSource>>,
     runner: Box<dyn ActionRunner>,
-    offered: Mutex<HashMap<ResultId, Action>>,
+    /// The action of each result, then its alternatives.
+    offered: Mutex<HashMap<ResultId, Vec<Action>>>,
     /// Counts searches, so that a slow one cannot replace the answer to a newer one.
     latest: AtomicU64,
 }
@@ -116,17 +117,24 @@ impl Launcher {
         if self.latest.load(Ordering::SeqCst) == ticket {
             *offered = entries
                 .iter()
-                .map(|e| (e.id.clone(), e.action.clone()))
+                .map(|e| {
+                    let actions = std::iter::once(e.action.clone())
+                        .chain(e.alternatives.iter().cloned())
+                        .collect();
+                    (e.id.clone(), actions)
+                })
                 .collect();
         }
         entries
     }
 
-    /// Runs a result returned by the latest search.
-    pub fn run(&self, id: &ResultId) -> Result<Ran, RunError> {
+    /// Runs a result returned by the latest search. `choice` 0 is its own action;
+    /// 1 and up are its alternatives, which a result without that many does not have.
+    pub fn run(&self, id: &ResultId, choice: usize) -> Result<Ran, RunError> {
         let action = self
             .offered()
             .get(id)
+            .and_then(|actions| actions.get(choice))
             .cloned()
             .ok_or(RunError::UnknownResult)?;
         // Typing a suggestion changes only the search box, not the host.
@@ -147,7 +155,7 @@ impl Launcher {
         })
     }
 
-    fn offered(&self) -> MutexGuard<'_, HashMap<ResultId, Action>> {
+    fn offered(&self) -> MutexGuard<'_, HashMap<ResultId, Vec<Action>>> {
         // The map is replaced as a whole, so it is consistent even after a panic.
         self.offered.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -228,7 +236,7 @@ mod tests {
         let launcher = launcher(vec![found("Paint", 1)], runner.clone());
         launcher.search("pa", 10);
         assert_eq!(
-            launcher.run(&ResultId("paint".into())),
+            launcher.run(&ResultId("paint".into()), 0),
             Ok(Ran {
                 keep_open: false,
                 ..Ran::default()
@@ -249,11 +257,11 @@ mod tests {
         launcher.search("x", 1);
         // "a" exists in the source but was cut off by the limit.
         assert_eq!(
-            launcher.run(&ResultId("a".into())),
+            launcher.run(&ResultId("a".into()), 0),
             Err(RunError::UnknownResult)
         );
         assert_eq!(
-            launcher.run(&ResultId("cmd".into())),
+            launcher.run(&ResultId("cmd".into()), 0),
             Err(RunError::UnknownResult)
         );
         assert!(runner.ran.lock().unwrap().is_empty());
@@ -312,11 +320,11 @@ mod tests {
         assert_eq!(titles(&slow.join().unwrap()), ["Slow"]);
         // ...but only the newer result can be run.
         assert_eq!(
-            launcher.run(&ResultId("slow".into())),
+            launcher.run(&ResultId("slow".into()), 0),
             Err(RunError::UnknownResult)
         );
         assert_eq!(
-            launcher.run(&ResultId("fast".into())),
+            launcher.run(&ResultId("fast".into()), 0),
             Ok(Ran {
                 keep_open: false,
                 ..Ran::default()
@@ -370,14 +378,14 @@ mod tests {
         let launcher = launcher(vec![command(true), command(false)], Recorder::default());
         launcher.search("x", 10);
         assert_eq!(
-            launcher.run(&ResultId("run-true".into())),
+            launcher.run(&ResultId("run-true".into()), 0),
             Ok(Ran {
                 keep_open: true,
                 ..Ran::default()
             })
         );
         assert_eq!(
-            launcher.run(&ResultId("run-false".into())),
+            launcher.run(&ResultId("run-false".into()), 0),
             Ok(Ran {
                 keep_open: false,
                 ..Ran::default()
@@ -400,7 +408,7 @@ mod tests {
         let launcher = launcher(vec![suggestion], runner.clone());
         launcher.search("p", 10);
         assert_eq!(
-            launcher.run(&ResultId("keyword:pr".into())),
+            launcher.run(&ResultId("keyword:pr".into()), 0),
             Ok(Ran {
                 keep_open: true,
                 complete: Some("pr ".into()),
@@ -424,7 +432,7 @@ mod tests {
         };
         let launcher = launcher(vec![copy], Recorder::default());
         launcher.search("x", 10);
-        let ran = launcher.run(&ResultId("copy".into())).unwrap();
+        let ran = launcher.run(&ResultId("copy".into()), 0).unwrap();
         assert!(ran.keep_open);
         assert_eq!(ran.notice, Some(Message::new("notice.copied")));
         assert_eq!(ran.complete, None);
@@ -439,8 +447,26 @@ mod tests {
         let launcher = launcher(vec![found("A", 1)], runner);
         launcher.search("a", 10);
         assert_eq!(
-            launcher.run(&ResultId("a".into())),
+            launcher.run(&ResultId("a".into()), 0),
             Err(RunError::Failed("access denied".into()))
+        );
+    }
+
+    #[test]
+    fn an_alternative_runs_instead_of_the_main_action() {
+        let runner = Recorder::default();
+        let mut found = found("Zas", 5);
+        found.entry.alternatives = vec![Action::Copy { text: "alt".into() }];
+        let launcher = launcher(vec![found], runner.clone());
+        launcher.search("zas", 5);
+        launcher.run(&ResultId("zas".into()), 1).unwrap();
+        assert_eq!(
+            runner.ran.lock().unwrap().as_slice(),
+            [Action::Copy { text: "alt".into() }]
+        );
+        assert_eq!(
+            launcher.run(&ResultId("zas".into()), 2),
+            Err(RunError::UnknownResult)
         );
     }
 }

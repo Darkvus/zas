@@ -52,6 +52,7 @@ const NOTICE_MS = 900;
 const SECTIONS: Partial<Record<Result["kind"], Key>> = {
   keyword: "section.keyword",
   application: "section.application",
+  project: "section.project",
 };
 
 export function App() {
@@ -157,9 +158,9 @@ export function App() {
   const groups = useMemo(() => groupResults(results), [results]);
   const ordered = useMemo(() => flatten(groups), [groups]);
 
-  const run = (result: Result) => {
+  const run = (result: Result, choice = 0) => {
     setError(null);
-    api.run(result.id).then((ran) => {
+    api.run(result.id, choice).then((ran) => {
       // Picking a command from the list types its keyword, to go on from there.
       if (ran.complete !== null) {
         setQuery(ran.complete);
@@ -184,7 +185,9 @@ export function App() {
       setSelected((current) => moveSelection(current, step, ordered.length));
     } else if (event.key === "Enter" && !event.nativeEvent.isComposing) {
       const result = job ? undefined : ordered[selected];
-      if (result) run(result);
+      // Ctrl and Shift choose what else to do with a project: the terminal, Claude Code.
+      const choice = result?.kind !== "project" ? 0 : event.ctrlKey ? 1 : event.shiftKey ? 2 : 0;
+      if (result) run(result, choice);
     } else if (event.key === "Tab" && !job) {
       // Completes a command, as in a terminal.
       const result = ordered[selected];
@@ -304,6 +307,9 @@ export function App() {
           );
         })}
       </ul>
+      {!job && active?.kind === "project" && (
+        <p className="keys">{t(locale, "project.keys")}</p>
+      )}
       {!job && query.trim() !== "" && ordered.length === 0 && (
         <p className="empty">{t(locale, "search.empty")}</p>
       )}

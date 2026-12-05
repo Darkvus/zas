@@ -1,4 +1,4 @@
-use super::Message;
+use super::{Message, ProjectTool};
 
 /// Identifies a result. The UI only ever sends this back, never a command or a path.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -28,6 +28,12 @@ pub enum Action {
     Capture,
     /// Opens the settings window.
     Settings,
+    /// Opens a project of a WSL distribution with a tool.
+    OpenProject {
+        distro: String,
+        path: String,
+        tool: ProjectTool,
+    },
     /// Starts a script command. With `show_output` the launcher stays open and
     /// shows what it prints; without, the command runs on its own.
     RunScript {
@@ -60,6 +66,8 @@ pub enum EntryKind {
     Script,
     /// A script command that failed. Running it copies the technical detail.
     ScriptError,
+    /// A git repository inside a WSL distribution.
+    Project,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -77,6 +85,8 @@ pub struct Entry {
     pub badge: Option<String>,
     pub kind: EntryKind,
     pub action: Action,
+    /// Other things to do with the result, chosen with a modifier key.
+    pub alternatives: Vec<Action>,
 }
 
 impl Entry {
@@ -90,6 +100,7 @@ impl Entry {
             badge: None,
             kind,
             action,
+            alternatives: Vec::new(),
         }
     }
 }

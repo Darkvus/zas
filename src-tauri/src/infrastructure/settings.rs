@@ -21,6 +21,9 @@ pub struct Settings {
     /// `system`, `en` or `es`.
     #[serde(with = "language")]
     pub language: LanguagePreference,
+    /// Folders of the WSL distributions searched for git projects. `~` is the
+    /// user's home folder in each distribution.
+    pub project_roots: Vec<String>,
 }
 
 impl Default for Settings {
@@ -30,6 +33,9 @@ impl Default for Settings {
             capture_hotkey: DEFAULT_CAPTURE_HOTKEY.into(),
             editor: super::editors::AUTO.into(),
             language: LanguagePreference::System,
+            project_roots: zas_core::application::DEFAULT_ROOTS
+                .map(String::from)
+                .into(),
         }
     }
 }

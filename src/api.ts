@@ -10,7 +10,7 @@ export interface Result {
   badge: string | null;
   /** The application whose icon the tile shows. */
   icon: string | null;
-  kind: "application" | "keyword" | "script" | "scriptError";
+  kind: "application" | "keyword" | "script" | "scriptError" | "project";
 }
 
 /** What the window does after a result was run. */
@@ -39,7 +39,8 @@ export interface Settings {
 
 export const api = {
   search: (query: string) => invoke<Result[]>("search", { query }),
-  run: (id: string) => invoke<Ran>("run", { id }),
+  /** `choice` 0 is the result's own action; 1 and up are its alternatives. */
+  run: (id: string, choice = 0) => invoke<Ran>("run", { id, choice }),
   hide: () => invoke<void>("hide"),
   cancelRun: () => invoke<void>("cancel_run"),
   status: () => invoke<Status>("status"),

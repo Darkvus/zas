@@ -84,6 +84,7 @@ impl ActionRunner for WindowsRunner {
             Action::RunScript { .. }
             | Action::Capture
             | Action::Settings
+            | Action::OpenProject { .. }
             | Action::Complete { .. } => Err("that cannot be done from here".into()),
         }
     }
