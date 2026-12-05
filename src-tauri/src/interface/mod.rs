@@ -19,8 +19,8 @@ use std::time::Duration;
 use tauri::{AppHandle, DeviceEventFilter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 use zas_core::application::{
-    ActionRouter, AppCatalog, Builtin, Launcher, PortSource, ProjectCatalog, ProjectScanner,
-    DEFAULT_ROOTS,
+    ActionRouter, AppCatalog, Builtin, Calculator, Launcher, PortSource, ProjectCatalog,
+    ProjectScanner, Usage, DEFAULT_ROOTS,
 };
 use zas_core::infrastructure::StdExecutor;
 
@@ -80,19 +80,24 @@ pub fn run() -> tauri::Result<()> {
             let commands = scripts::Commands::load(&directory, app.handle());
             let scripts = commands.source();
             let builtin = Arc::new(Builtin::new(commands.root().to_path_buf()));
-            app.manage(Launcher::new(
-                vec![
-                    catalog,
-                    projects,
-                    Arc::new(PortSource::new(Arc::new(StdExecutor))),
-                    Arc::clone(&scripts) as _,
-                    builtin,
-                ],
-                Box::new(ActionRouter::new(
-                    scripts,
-                    Box::new(runner::AppRunner::new(app.handle().clone())),
-                )),
-            ));
+            let usage = Arc::new(Usage::open(directory.join("usage.json")));
+            app.manage(
+                Launcher::new(
+                    vec![
+                        Arc::new(Calculator),
+                        catalog,
+                        projects,
+                        Arc::new(PortSource::new(Arc::new(StdExecutor))),
+                        Arc::clone(&scripts) as _,
+                        builtin,
+                    ],
+                    Box::new(ActionRouter::new(
+                        scripts,
+                        Box::new(runner::AppRunner::new(app.handle().clone())),
+                    )),
+                )
+                .with_usage(usage),
+            );
             app.manage(commands);
             app.manage(icons::Icons::default());
 

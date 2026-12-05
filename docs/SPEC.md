@@ -1,6 +1,6 @@
 # Zas: specification
 
-Status: **approved on 2026-11-30**, phases 1, 3, 4 and 5 done (4 and 5 brought forward on 2026-12-02).
+Status: **approved on 2026-11-30**, phases 1, 3, 4 and 5 done, phase 2 without file search (4 and 5 brought forward on 2026-12-02).
 
 ## 1. Problem
 

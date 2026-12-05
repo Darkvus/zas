@@ -1,3 +1,4 @@
+mod calc;
 mod entry;
 mod locale;
 mod matching;
@@ -7,6 +8,7 @@ mod project;
 mod script;
 mod win_space;
 
+pub use calc::{calculate, format_number};
 pub use entry::{Action, Entry, EntryKind, ResultId};
 pub use locale::{LanguagePreference, Locale};
 pub use matching::{match_score, normalize, Score};

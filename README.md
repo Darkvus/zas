@@ -22,7 +22,7 @@ reason to exist come next:
 | Phase | Content | State |
 |-------|---------|-------|
 | 1 | Open applications | Done |
-| 2 | Ranking by use, calculator, file search | Planned |
+| 2 | Ranking by use, calculator, file search | Ranking and calculator done; file search planned |
 | 3 | WSL projects with their git state, ports | Done, to be checked by hand on more PCs |
 | 4 | Your own commands, as scripts of any type that return JSON | Done, see [docs/COMMANDS.md](docs/COMMANDS.md) |
 | 5 | Screenshot: select, annotate, copy or save (no upload) | Done |
@@ -44,6 +44,14 @@ Type `port 8000` to see what listens on it, in Windows or in WSL. `Enter` opens
 `http://localhost:8000`; a second result stops the process (it is never offered when
 the owner is unknown). Projects are searched under `~/proyectos` and `~/projects`;
 change `project_roots` in the settings file.
+
+## Calculator and ranking
+
+Type a sum such as `2*(3+4)` or `sqrt(16)+2` and `Enter` copies the answer. Zas reads
+the text itself; nothing is evaluated by a shell. Operators: `+ - * / % ^`, brackets,
+`pi`, `e`, and `sqrt abs round floor ceil sin cos tan ln log`.
+
+What you pick often and lately moves up. The counts stay in `%APPDATA%\Zas\usage.json`.
 
 ## Use
 
