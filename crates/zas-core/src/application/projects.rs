@@ -1,0 +1,290 @@
+//! Git projects of the WSL distributions: found in the background, searched from
+//! memory, so typing never waits for `wsl.exe`.
+
+use std::path::PathBuf;
+use std::sync::{PoisonError, RwLock, RwLockReadGuard};
+use std::time::Duration;
+
+use super::{ExecError, Limits, Match, ScriptExecutor, SearchSource};
+use crate::domain::{
+    is_safe_distro, match_score, parse_projects, Action, Entry, EntryKind, ProcessSpec, Project,
+    ProjectTool, ResultId, Score,
+};
+
+/// A project that matches by name beats an application that matches as well.
+const PROJECT_BONUS: u32 = 300;
+
+/// Where projects are looked for when the user has not said.
+pub const DEFAULT_ROOTS: [&str; 2] = ["~/proyectos", "~/projects"];
+
+/// Prints `path<TAB>branch<TAB>dirty` for every git repository up to two folders
+/// below each root. A constant: the roots arrive as arguments, never in the text.
+const SCAN_SCRIPT: &str = r#"
+for r in "$@"; do
+  case "$r" in "~") r="$HOME";; "~/"*) r="$HOME/${r#"~/"}";; esac
+  [ -d "$r" ] || continue
+  find "$r" -maxdepth 3 -name .git -prune -print 2>/dev/null
+done | while IFS= read -r g; do
+  d=${g%/.git}
+  b=$(git -C "$d" symbolic-ref --short -q HEAD 2>/dev/null || git -C "$d" rev-parse --short HEAD 2>/dev/null)
+  if [ -n "$(git -C "$d" status --porcelain --untracked-files=no 2>/dev/null | head -n 1)" ]; then c=1; else c=0; fi
+  printf '%s\t%s\t%s\n' "$d" "$b" "$c"
+done
+"#;
+
+const LIST_LIMITS: Limits = Limits {
+    timeout: Duration::from_secs(15),
+    max_output: 64 * 1024,
+};
+const SCAN_LIMITS: Limits = Limits {
+    timeout: Duration::from_secs(60),
+    max_output: 4 * 1024 * 1024,
+};
+
+/// Finds projects through `wsl.exe`.
+pub struct ProjectScanner<'a> {
+    executor: &'a dyn ScriptExecutor,
+}
+
+impl<'a> ProjectScanner<'a> {
+    pub fn new(executor: &'a dyn ScriptExecutor) -> Self {
+        Self { executor }
+    }
+
+    /// The distributions a user works in. Docker's internal ones are left out.
+    pub fn distros(&self) -> Result<Vec<String>, ExecError> {
+        let spec = ProcessSpec {
+            program: "wsl.exe".into(),
+            args: vec!["--list".into(), "--quiet".into()],
+            cwd: PathBuf::from("."),
+        };
+        let text = self.executor.execute(&spec, LIST_LIMITS, &|| false)?;
+        Ok(parse_distros(&text))
+    }
+
+    /// Every project of one distribution. The distribution may be started by this.
+    pub fn scan(&self, distro: &str, roots: &[String]) -> Result<Vec<Project>, ExecError> {
+        if !is_safe_distro(distro) {
+            return Ok(Vec::new());
+        }
+        let mut args: Vec<String> = ["-d", distro, "-e", "sh", "-c", SCAN_SCRIPT, "zas-scan"]
+            .map(String::from)
+            .into();
+        args.extend(roots.iter().cloned());
+        let spec = ProcessSpec {
+            program: "wsl.exe".into(),
+            args,
+            cwd: PathBuf::from("."),
+        };
+        let text = self.executor.execute(&spec, SCAN_LIMITS, &|| false)?;
+        Ok(parse_projects(distro, &text))
+    }
+
+    /// Every project of every distribution. A distribution that fails is skipped:
+    /// one broken distro must not hide the projects of the others.
+    pub fn scan_all(&self, roots: &[String]) -> Result<Vec<Project>, ExecError> {
+        let mut found = Vec::new();
+        for distro in self.distros()? {
+            match self.scan(&distro, roots) {
+                Ok(projects) => found.extend(projects),
+                Err(error) => eprintln!("Cannot scan {distro}: {error:?}"),
+            }
+        }
+        Ok(found)
+    }
+}
+
+/// `wsl.exe --list` prints UTF-16, which arrives here as text with a NUL after each
+/// letter. Names are ASCII in practice, so dropping the NULs and the byte order
+/// mark recovers them; one that is not is left out by the safety check.
+fn parse_distros(text: &str) -> Vec<String> {
+    text.replace(['\0', '\u{feff}'], "")
+        .lines()
+        .map(|line| line.trim().trim_end_matches("(Default)").trim())
+        .filter(|name| is_safe_distro(name) && !name.starts_with("docker-desktop"))
+        .map(String::from)
+        .collect()
+}
+
+/// The projects found, as a source of results.
+#[derive(Default)]
+pub struct ProjectCatalog {
+    projects: RwLock<Vec<Project>>,
+}
+
+impl ProjectCatalog {
+    pub fn replace(&self, projects: Vec<Project>) {
+        *self
+            .projects
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = projects;
+    }
+
+    pub fn len(&self) -> usize {
+        self.read().len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    fn read(&self) -> RwLockReadGuard<'_, Vec<Project>> {
+        self.projects.read().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+fn entry_of(project: &Project) -> Entry {
+    let open = |tool| Action::OpenProject {
+        distro: project.distro.clone(),
+        path: project.path.clone(),
+        tool,
+    };
+    let branch = match (&project.branch, project.dirty) {
+        (Some(branch), true) => format!("{branch} ●"),
+        (Some(branch), false) => branch.clone(),
+        (None, _) => "–".into(),
+    };
+    let mut entry = Entry::new(
+        ResultId(format!("project:{}:{}", project.distro, project.path)),
+        project.name().to_owned(),
+        EntryKind::Project,
+        open(ProjectTool::Code),
+    );
+    entry.subtitle = Some(format!("{branch} · {} · {}", project.distro, project.path));
+    entry.badge = Some("⎇".into());
+    entry.alternatives = vec![open(ProjectTool::Terminal), open(ProjectTool::Claude)];
+    entry
+}
+
+impl SearchSource for ProjectCatalog {
+    fn search(&self, query: &str) -> Vec<Match> {
+        self.read()
+            .iter()
+            .filter_map(|project| {
+                let score = match_score(query, project.name())?;
+                Some(Match {
+                    entry: entry_of(project),
+                    score: Score(score.0 + PROJECT_BONUS),
+                })
+            })
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Mutex;
+
+    use super::*;
+    use crate::application::{RunEnd, StreamKind};
+
+    struct Wsl {
+        calls: Mutex<Vec<Vec<String>>>,
+    }
+
+    impl ScriptExecutor for Wsl {
+        fn execute(
+            &self,
+            spec: &ProcessSpec,
+            _: Limits,
+            _: &(dyn Fn() -> bool + Sync),
+        ) -> Result<String, ExecError> {
+            self.calls.lock().unwrap().push(spec.args.clone());
+            if spec.args[0] == "--list" {
+                // What wsl.exe prints once decoded as if it were UTF-8.
+                let utf16: String = "Ubuntu (Default)\r\ndocker-desktop\r\nDebian\r\n"
+                    .chars()
+                    .flat_map(|c| [c, '\0'])
+                    .collect();
+                return Ok(format!("\u{feff}{utf16}"));
+            }
+            if spec.args[1] == "Debian" {
+                return Err(ExecError::TimedOut);
+            }
+            Ok("/home/a/zas\tmain\t1\n/home/a/api\tdev\t0\n".into())
+        }
+
+        fn start(&self, _: &ProcessSpec) -> Result<(), String> {
+            unreachable!()
+        }
+
+        fn stream(
+            &self,
+            _: &ProcessSpec,
+            _: usize,
+            _: &mut (dyn FnMut(StreamKind, &str) + Send),
+            _: &(dyn Fn() -> bool + Sync),
+        ) -> RunEnd {
+            unreachable!()
+        }
+    }
+
+    fn wsl() -> Wsl {
+        Wsl {
+            calls: Mutex::new(Vec::new()),
+        }
+    }
+
+    #[test]
+    fn lists_distros_without_the_docker_ones() {
+        let executor = wsl();
+        let names = ProjectScanner::new(&executor).distros().unwrap();
+        assert_eq!(names, ["Ubuntu", "Debian"]);
+    }
+
+    #[test]
+    fn a_broken_distro_does_not_hide_the_others() {
+        let executor = wsl();
+        let found = ProjectScanner::new(&executor)
+            .scan_all(&["~/work".to_owned()])
+            .unwrap();
+        assert_eq!(found.len(), 2);
+        assert!(found.iter().all(|p| p.distro == "Ubuntu"));
+    }
+
+    #[test]
+    fn roots_travel_as_arguments_after_the_constant_script() {
+        let executor = wsl();
+        ProjectScanner::new(&executor)
+            .scan("Ubuntu", &["~/a b".to_owned(), "/srv".to_owned()])
+            .unwrap();
+        let calls = executor.calls.lock().unwrap();
+        let args = &calls[0];
+        assert_eq!(&args[..4], ["-d", "Ubuntu", "-e", "sh"]);
+        assert_eq!(&args[args.len() - 3..], ["zas-scan", "~/a b", "/srv"]);
+    }
+
+    #[test]
+    fn finds_a_project_by_name_and_offers_three_tools() {
+        let catalog = ProjectCatalog::default();
+        catalog.replace(parse_projects(
+            "Ubuntu",
+            "/home/a/zas\tmain\t1\n/home/a/api\tdev\t0\n",
+        ));
+        let found = catalog.search("za");
+        assert_eq!(found.len(), 1);
+        let entry = &found[0].entry;
+        assert_eq!(entry.title, "zas");
+        assert_eq!(entry.kind, EntryKind::Project);
+        assert!(entry
+            .subtitle
+            .as_deref()
+            .unwrap()
+            .starts_with("main ● · Ubuntu"));
+        assert!(matches!(
+            entry.action,
+            Action::OpenProject {
+                tool: ProjectTool::Code,
+                ..
+            }
+        ));
+        assert_eq!(entry.alternatives.len(), 2);
+    }
+
+    #[test]
+    fn an_empty_query_lists_no_projects() {
+        let catalog = ProjectCatalog::default();
+        catalog.replace(parse_projects("Ubuntu", "/home/a/zas\tmain\t0\n"));
+        assert!(catalog.search("").is_empty());
+    }
+}

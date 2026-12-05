@@ -426,3 +426,10 @@ body {
   color: var(--danger);
   background: var(--surface);
 }
+
+.keys {
+  padding: 8px 22px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}

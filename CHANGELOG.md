@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- WSL projects with their git state, opened in VS Code, Windows Terminal or Claude Code.
+- `port 8000`: see and stop what listens on a port, in Windows or WSL.
+
 ## 0.2.0
 
 - Script commands: add your own commands as folders with a `command.toml` (see `docs/COMMANDS.md` and `examples/`).
@@ -10,4 +15,4 @@
 
 ## 0.1.0
 
-- First release: keyboard launcher that opens applications with Win+Space. English and Spanish.
+- First tagged release: keyboard launcher that opens applications with Win+Space. English and Spanish.

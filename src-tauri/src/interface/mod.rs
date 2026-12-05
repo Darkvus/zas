@@ -18,7 +18,11 @@ use std::time::Duration;
 
 use tauri::{AppHandle, DeviceEventFilter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
-use zas_core::application::{ActionRouter, AppCatalog, Builtin, Launcher};
+use zas_core::application::{
+    ActionRouter, AppCatalog, Builtin, Launcher, PortSource, ProjectCatalog, ProjectScanner,
+    DEFAULT_ROOTS,
+};
+use zas_core::infrastructure::StdExecutor;
 
 use crate::infrastructure::apps::installed_apps;
 use crate::infrastructure::settings::SettingsStore;
@@ -26,6 +30,8 @@ use preferences::Preferences;
 
 /// How often the list of applications is read again.
 const APP_SCAN_INTERVAL: Duration = Duration::from_secs(10 * 60);
+/// How often the git state of the WSL projects is read again.
+const PROJECT_SCAN_INTERVAL: Duration = Duration::from_secs(2 * 60);
 
 pub fn run() -> tauri::Result<()> {
     tauri::Builder::default()
@@ -68,11 +74,20 @@ pub fn run() -> tauri::Result<()> {
             let directory = app.path().config_dir()?.join("Zas");
             let catalog = Arc::new(AppCatalog::default());
             scan_apps_in_background(Arc::clone(&catalog));
+            let preferences = Preferences::load(SettingsStore::new(&directory));
+            let projects = Arc::new(ProjectCatalog::default());
+            scan_projects_in_background(Arc::clone(&projects), app.handle().clone());
             let commands = scripts::Commands::load(&directory, app.handle());
             let scripts = commands.source();
             let builtin = Arc::new(Builtin::new(commands.root().to_path_buf()));
             app.manage(Launcher::new(
-                vec![catalog, Arc::clone(&scripts) as _, builtin],
+                vec![
+                    catalog,
+                    projects,
+                    Arc::new(PortSource::new(Arc::new(StdExecutor))),
+                    Arc::clone(&scripts) as _,
+                    builtin,
+                ],
                 Box::new(ActionRouter::new(
                     scripts,
                     Box::new(runner::AppRunner::new(app.handle().clone())),
@@ -81,7 +96,6 @@ pub fn run() -> tauri::Result<()> {
             app.manage(commands);
             app.manage(icons::Icons::default());
 
-            let preferences = Preferences::load(SettingsStore::new(&directory));
             let hotkey = hotkey::Hotkey::start(app.handle(), &preferences);
             app.manage(capture::Capture::new(
                 &preferences.settings().capture_hotkey,
@@ -142,5 +156,23 @@ fn scan_apps_in_background(catalog: Arc<AppCatalog>) {
             Err(error) => eprintln!("Cannot list the installed applications: {error}"),
         }
         thread::sleep(APP_SCAN_INTERVAL);
+    });
+}
+
+/// Reads the projects of every WSL distribution now and then. The roots are read
+/// from the settings each time, so a change applies without a restart. Where WSL
+/// is not installed the list stays empty.
+fn scan_projects_in_background(catalog: Arc<ProjectCatalog>, app: AppHandle) {
+    thread::spawn(move || loop {
+        let roots = app
+            .try_state::<Preferences>()
+            .map(|preferences| preferences.settings().project_roots)
+            // Until the settings are loaded, which only takes a moment.
+            .unwrap_or_else(|| DEFAULT_ROOTS.map(String::from).into());
+        match ProjectScanner::new(&StdExecutor).scan_all(&roots) {
+            Ok(found) => catalog.replace(found),
+            Err(error) => eprintln!("Cannot look for WSL projects: {error:?}"),
+        }
+        thread::sleep(PROJECT_SCAN_INTERVAL);
     });
 }
