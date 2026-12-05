@@ -15,7 +15,8 @@ reason to exist come next:
 | 1 | Open applications | Done |
 | 2 | Ranking by use, calculator, file search | Planned |
 | 3 | WSL projects with their git state, ports | Next |
-| 4 | Your own commands, as scripts that return JSON | Planned |
+| 4 | Your own commands, as scripts of any type that return JSON | Done, see [docs/COMMANDS.md](docs/COMMANDS.md) |
+| 5 | Screenshot: select, annotate, copy or save (no upload) | Done |
 
 The full scope is in [docs/SPEC.md](docs/SPEC.md).
 
@@ -28,14 +29,15 @@ The full scope is in [docs/SPEC.md](docs/SPEC.md).
 | `Enter` | Launch |
 | `Esc` | Close |
 
-The tray icon opens the launcher and the settings file, changes the language,
-turns on "Start with Windows" (off by default) and quits.
+Applications show their own icons. The settings window (type `settings` in the
+launcher, or use the tray icon) changes both shortcuts by recording the keys you
+press, the language and "Start with Windows" (off by default).
 
 Zas speaks English and Spanish and follows the Windows display language unless you
 choose one.
 
-Settings live in `%APPDATA%\Zas\settings.toml`. Edits to the file apply on the
-next start:
+Settings live in `%APPDATA%\Zas\settings.toml`, which the settings window writes
+for you. Edits made by hand apply on the next start:
 
 ```toml
 hotkey = "Win+Space"
@@ -94,3 +96,16 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). To add or improve a language, see
 ## License
 
 [GPL-3.0](LICENSE).
+
+## Screenshot
+
+Press `PrintScreen` (or *Take a screenshot* in the tray menu), drag over the area you
+want, draw on it if you like, then `Enter` copies it and `Ctrl+S` saves a PNG in
+`Pictures\Zas`. `Esc` cancels. Nothing is uploaded.
+
+Windows 11 gives `PrintScreen` to the Snipping Tool by default. Turn that off in
+*Settings, Accessibility, Keyboard*, or pick another shortcut in `settings.toml`:
+
+```toml
+capture_hotkey = "Ctrl+Shift+S"   # empty turns the screenshot off
+```

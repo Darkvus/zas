@@ -1,0 +1,183 @@
+//! The settings window, and the commands it uses.
+
+use std::process::Command;
+
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_autostart::ManagerExt;
+use zas_core::domain::{LanguagePreference, Message};
+
+use super::hotkey::Hotkey;
+use super::preferences::Preferences;
+use super::scripts::Commands;
+use super::view::{MessageView, SETTINGS_CHANGED};
+use super::{capture, tray};
+use crate::infrastructure::editors;
+
+const LABEL: &str = "settings";
+
+/// Shows the window, creating it the first time.
+pub fn open(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(LABEL) {
+        if let Err(error) = window.show().and_then(|()| window.set_focus()) {
+            eprintln!("Cannot show the settings: {error}");
+        }
+        return;
+    }
+    let app = app.clone();
+    // Opening a window from the main thread can deadlock on Windows.
+    std::thread::spawn(move || {
+        let built = WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("index.html".into()))
+            .title("Zas")
+            .inner_size(520.0, 660.0)
+            .min_inner_size(420.0, 480.0)
+            .center()
+            .build();
+        if let Err(error) = built {
+            eprintln!("Cannot open the settings: {error}");
+        }
+    });
+}
+
+#[derive(Debug, Serialize)]
+pub struct EditorView {
+    id: &'static str,
+    name: &'static str,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SettingsView {
+    hotkey: String,
+    capture_hotkey: String,
+    /// `system`, `en` or `es`.
+    language: &'static str,
+    autostart: bool,
+    /// The id chosen, or `auto`.
+    editor: String,
+    /// The ones installed, for the user to choose from.
+    editors: Vec<EditorView>,
+    /// What the hotkey needs the user to know, such as a shortcut in use.
+    problem: Option<MessageView>,
+}
+
+fn view(app: &AppHandle) -> SettingsView {
+    let settings = app.state::<Preferences>().settings();
+    let status = app.state::<Hotkey>().status();
+    SettingsView {
+        hotkey: status.hotkey,
+        capture_hotkey: settings.capture_hotkey,
+        language: settings.language.as_str(),
+        autostart: app.autolaunch().is_enabled().unwrap_or(false),
+        editor: settings.editor,
+        editors: editors::detect()
+            .into_iter()
+            .map(|editor| EditorView {
+                id: editor.id,
+                name: editor.name,
+            })
+            .collect(),
+        problem: status.problem.map(MessageView::from),
+    }
+}
+
+fn announce(app: &AppHandle) {
+    tray::refresh(app);
+    if let Err(error) = app.emit(SETTINGS_CHANGED, ()) {
+        eprintln!("Cannot tell the windows about the change: {error}");
+    }
+}
+
+#[tauri::command]
+pub fn settings(app: AppHandle) -> SettingsView {
+    view(&app)
+}
+
+#[tauri::command]
+pub fn set_capture_hotkey(
+    app: AppHandle,
+    preferences: State<'_, Preferences>,
+    shortcut: String,
+) -> Result<SettingsView, MessageView> {
+    capture::change(&app, &preferences, &shortcut)?;
+    announce(&app);
+    Ok(view(&app))
+}
+
+#[tauri::command]
+pub fn set_language(app: AppHandle, language: String) -> Result<SettingsView, MessageView> {
+    let language = LanguagePreference::parse(&language).ok_or_else(|| {
+        MessageView::from(Message::new("error.unexpected").with("reason", language))
+    })?;
+    tray::set_language(&app, language);
+    Ok(view(&app))
+}
+
+#[tauri::command]
+pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<SettingsView, MessageView> {
+    let manager = app.autolaunch();
+    let changed = if enabled {
+        manager.enable()
+    } else {
+        manager.disable()
+    };
+    changed.map_err(|error| Message::new("error.unexpected").with("reason", error))?;
+    announce(&app);
+    Ok(view(&app))
+}
+
+#[tauri::command]
+pub fn open_commands_folder(commands: State<'_, Commands>) -> Result<(), MessageView> {
+    explorer(commands.root())
+}
+
+/// Opens the commands in the chosen editor. Off the main thread: it waits for it.
+#[tauri::command(async)]
+pub fn edit_commands(
+    commands: State<'_, Commands>,
+    preferences: State<'_, Preferences>,
+) -> Result<(), MessageView> {
+    let editors = editors::detect();
+    let chosen = preferences.settings().editor;
+    let editor = editors::pick(&editors, &chosen).ok_or_else(|| {
+        MessageView::from(
+            Message::new("error.editorFailed")
+                .with("editor", "-")
+                .with("reason", "no editor"),
+        )
+    })?;
+    editor.open(commands.root()).map_err(|reason| {
+        MessageView::from(
+            Message::new("error.editorFailed")
+                .with("editor", editor.name)
+                .with("reason", reason),
+        )
+    })
+}
+
+#[tauri::command]
+pub fn set_editor(
+    app: AppHandle,
+    preferences: State<'_, Preferences>,
+    editor: String,
+) -> Result<SettingsView, MessageView> {
+    preferences.update(|settings| settings.editor = editor)?;
+    Ok(view(&app))
+}
+
+#[tauri::command]
+pub fn open_settings_file(preferences: State<'_, Preferences>) -> Result<(), MessageView> {
+    Command::new("notepad.exe")
+        .arg(preferences.path())
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| Message::new("error.runFailed").with("reason", error).into())
+}
+
+fn explorer(path: &std::path::Path) -> Result<(), MessageView> {
+    Command::new("explorer.exe")
+        .arg(path)
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| Message::new("error.runFailed").with("reason", error).into())
+}

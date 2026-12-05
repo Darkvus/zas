@@ -1,13 +1,58 @@
 import { listen } from "@tauri-apps/api/event";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { type KeyboardEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { api, type Result, type Status } from "./api";
+import { badgeOf, describe } from "./describe";
+import { appIconUrl } from "./icons";
+import { flatten, groupResults } from "./groups";
 import { HotkeyNotice } from "./HotkeyNotice";
-import { type Message, t, toMessage } from "./i18n";
+import { type Key, type Message, t, toMessage } from "./i18n";
+import { appendChunk, type Job } from "./job";
 import { moveSelection } from "./selection";
 
 const WIDTH = 680;
+
+/** The icon of an application; its first letter shows until the icon arrives, or if it never does. */
+function Tile({ result, title }: { result: Result; title: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const icon = result.icon;
+  useEffect(() => {
+    setUrl(null);
+    if (!icon) return;
+    let outdated = false;
+    appIconUrl(icon).then(
+      (found) => !outdated && setUrl(found),
+      () => undefined,
+    );
+    return () => {
+      outdated = true;
+    };
+  }, [icon]);
+  return url ? (
+    <span className="badge icon">
+      <img src={url} alt="" width={32} height={32} draggable={false} />
+    </span>
+  ) : (
+    <span className="badge">{badgeOf(result, title)}</span>
+  );
+}
+/** How long "Copied" stays before the launcher closes. */
+const NOTICE_MS = 900;
+
+/** The heading above the results of a kind, if it has one. */
+const SECTIONS: Partial<Record<Result["kind"], Key>> = {
+  keyword: "section.keyword",
+  application: "section.application",
+};
 
 export function App() {
   const [query, setQuery] = useState("");
@@ -15,6 +60,10 @@ export function App() {
   const [selected, setSelected] = useState(0);
   const [error, setError] = useState<Message | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
+  const [job, setJob] = useState<Job | null>(null);
+  const [done, setDone] = useState<Message | null>(null);
+  const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const log = useRef<HTMLPreElement>(null);
   const panel = useRef<HTMLElement>(null);
   const input = useRef<HTMLInputElement>(null);
 
@@ -37,9 +86,31 @@ export function App() {
       listen("launcher-shown", () => {
         setQuery("");
         setError(null);
+        setDone(null);
+        clearTimeout(closing.current);
+        // A command that is still running keeps the window until it ends.
+        setJob((current) => (current && !current.end ? current : null));
         refresh();
       }),
       listen("settings-changed", refresh),
+      listen<{ id: number; name: string }>("run-started", ({ payload }) =>
+        setJob({ id: payload.id, name: payload.name, chunks: [], end: null }),
+      ),
+      listen<{ id: number; stream: "out" | "err"; text: string }>("run-output", ({ payload }) =>
+        // Late words of an older command are not the new one's.
+        setJob((current) =>
+          current?.id === payload.id
+            ? { ...current, chunks: appendChunk(current.chunks, payload) }
+            : current,
+        ),
+      ),
+      listen<{ id: number; ok: boolean; message: unknown }>("run-finished", ({ payload }) =>
+        setJob((current) =>
+          current?.id === payload.id
+            ? { ...current, end: { ok: payload.ok, message: toMessage(payload.message) } }
+            : current,
+        ),
+      ),
     ];
     return () => {
       for (const listener of listeners) listener.then((stop) => stop(), report);
@@ -71,70 +142,169 @@ export function App() {
     return () => observer.disconnect();
   }, [report]);
 
+  // The arrow keys can go past the visible part of a long list.
+  useEffect(() => {
+    document.getElementById(`result-${selected}`)?.scrollIntoView({ block: "nearest" });
+  }, [selected]);
+
+  // Follows the output as it grows.
+  useEffect(() => {
+    const element = log.current;
+    if (element) element.scrollTop = element.scrollHeight;
+  }, [job?.chunks, job?.end]);
+
+  // In the order they are shown, which is not always the order they were found.
+  const groups = useMemo(() => groupResults(results), [results]);
+  const ordered = useMemo(() => flatten(groups), [groups]);
+
   const run = (result: Result) => {
     setError(null);
-    api.run(result.id).catch(report);
+    api.run(result.id).then((ran) => {
+      // Picking a command from the list types its keyword, to go on from there.
+      if (ran.complete !== null) {
+        setQuery(ran.complete);
+        input.current?.focus();
+      }
+      // Something with nothing to see, such as a copy, says it was done and closes.
+      if (ran.notice) {
+        setDone(ran.notice);
+        clearTimeout(closing.current);
+        closing.current = setTimeout(() => api.hide().catch(report), NOTICE_MS);
+      }
+    }, report);
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === "Escape") {
-      api.hide().catch(report);
+      // The first Esc stops a command that is running; the next one closes.
+      (job && !job.end ? api.cancelRun() : api.hide()).catch(report);
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       const step = event.key === "ArrowDown" ? 1 : -1;
-      setSelected((current) => moveSelection(current, step, results.length));
+      setSelected((current) => moveSelection(current, step, ordered.length));
     } else if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-      const result = results[selected];
+      const result = job ? undefined : ordered[selected];
       if (result) run(result);
+    } else if (event.key === "Tab" && !job) {
+      // Completes a command, as in a terminal.
+      const result = ordered[selected];
+      if (result?.kind === "keyword") {
+        event.preventDefault();
+        run(result);
+      }
     }
   };
 
-  const active = results[selected];
+  const active = ordered[selected];
 
   return (
     <main ref={panel} className="panel">
-      <input
-        ref={input}
-        className="query"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        onKeyDown={onKeyDown}
-        placeholder={t(locale, "search.placeholder")}
-        role="combobox"
-        aria-label={t(locale, "search.placeholder")}
-        aria-expanded={results.length > 0}
-        aria-controls="results"
-        aria-activedescendant={active ? `result-${selected}` : undefined}
-        autoComplete="off"
-        spellCheck={false}
-        autoFocus
-      />
+      <div className="search">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-4-4" />
+        </svg>
+        <input
+          ref={input}
+          className="query"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            // Typing again keeps the launcher open, whatever was about to close it.
+            clearTimeout(closing.current);
+            setDone(null);
+            // Typing again leaves the output of a command that has ended.
+            if (job?.end) setJob(null);
+          }}
+          onKeyDown={onKeyDown}
+          placeholder={t(locale, "search.placeholder")}
+          role="combobox"
+          aria-label={t(locale, "search.placeholder")}
+          aria-expanded={ordered.length > 0}
+          aria-controls="results"
+          aria-activedescendant={active ? `result-${selected}` : undefined}
+          autoComplete="off"
+          spellCheck={false}
+          autoFocus
+        />
+      </div>
       {error && (
         <p className="notice" role="alert">
           {t(locale, error.key, error.params)}
         </p>
       )}
+      {done && (
+        <p className="done" role="status">
+          {t(locale, done.key, done.params)}
+        </p>
+      )}
       {status?.problem && (
         <HotkeyNotice locale={locale} problem={status.problem} onChange={setStatus} />
       )}
-      <ul id="results" className="results" role="listbox" aria-label={t(locale, "search.results")}>
-        {results.map((result, index) => (
-          <li
-            key={result.id}
-            id={`result-${index}`}
-            role="option"
-            aria-selected={index === selected}
-            onMouseMove={() => setSelected(index)}
-            // Keeps the focus in the input.
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => run(result)}
+      {job && (
+        <section className="job" aria-label={job.name}>
+          <p
+            className={`job-status ${job.end ? (job.end.ok ? "ok" : "bad") : ""}`}
+            role="status"
           >
-            <span className="title">{result.title}</span>
-            <span className="subtitle">{t(locale, `result.${result.kind}`)}</span>
-          </li>
-        ))}
+            {job.end
+              ? t(locale, job.end.message.key, job.end.message.params)
+              : t(locale, "run.running", { name: job.name })}
+          </p>
+          <pre ref={log} className="job-output" role="log" tabIndex={0}>
+            {job.chunks.length === 0 && job.end
+              ? t(locale, "run.noOutput")
+              : job.chunks.map((chunk, index) => (
+                  // The pieces only ever grow at the end, so the position is stable.
+                  <span key={index} className={chunk.stream}>
+                    {chunk.text}
+                  </span>
+                ))}
+          </pre>
+        </section>
+      )}
+      <ul
+        id="results"
+        className="results"
+        role="listbox"
+        hidden={job !== null}
+        aria-label={t(locale, "search.results")}
+      >
+        {groups.map((group) => {
+          const heading = SECTIONS[group.kind];
+          return (
+            <li key={group.kind} role="presentation" className="group">
+              {heading && <p className="section">{t(locale, heading)}</p>}
+              <ul role="presentation">
+                {group.results.map((result) => {
+                  const index = ordered.indexOf(result);
+                  const { title, subtitle } = describe(result, locale);
+                  return (
+                    <li
+                      key={result.id}
+                      id={`result-${index}`}
+                      role="option"
+                      data-kind={result.kind}
+                      aria-selected={index === selected}
+                      onMouseMove={() => setSelected(index)}
+                      // Keeps the focus in the input.
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => run(result)}
+                    >
+                      <Tile result={result} title={title} />
+                      <span className="text">
+                        <span className="title">{title}</span>
+                        <span className="subtitle">{subtitle}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </li>
+          );
+        })}
       </ul>
-      {query.trim() !== "" && results.length === 0 && (
+      {!job && query.trim() !== "" && ordered.length === 0 && (
         <p className="empty">{t(locale, "search.empty")}</p>
       )}
     </main>

@@ -8,11 +8,16 @@ use serde::{Deserialize, Serialize};
 use zas_core::domain::{LanguagePreference, Message};
 
 pub const DEFAULT_HOTKEY: &str = "Win+Space";
+pub const DEFAULT_CAPTURE_HOTKEY: &str = "PrintScreen";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Settings {
     pub hotkey: String,
+    /// Starts a screenshot. Empty turns the screenshot off.
+    pub capture_hotkey: String,
+    /// What edits the commands: an editor's id, or `auto`.
+    pub editor: String,
     /// `system`, `en` or `es`.
     #[serde(with = "language")]
     pub language: LanguagePreference,
@@ -22,6 +27,8 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             hotkey: DEFAULT_HOTKEY.into(),
+            capture_hotkey: DEFAULT_CAPTURE_HOTKEY.into(),
+            editor: super::editors::AUTO.into(),
             language: LanguagePreference::System,
         }
     }
@@ -139,6 +146,8 @@ mod tests {
         let store = SettingsStore::new(&temp.0);
         let settings = Settings {
             hotkey: "Ctrl+Shift+Space".into(),
+            capture_hotkey: String::new(),
+            editor: "notepad".into(),
             language: LanguagePreference::Fixed(Locale::Es),
         };
         store.save(&settings).unwrap();

@@ -9,13 +9,18 @@ use tauri_plugin_autostart::ManagerExt;
 use zas_core::application::translate;
 use zas_core::domain::{LanguagePreference, Locale, Message};
 
+use super::capture;
 use super::preferences::Preferences;
+use super::scripts::Commands;
+use super::settings_window;
 use super::view::SETTINGS_CHANGED;
 use super::window;
 
 const TRAY: &str = "main";
 const OPEN: &str = "open";
 const SETTINGS: &str = "settings";
+const COMMANDS: &str = "commands";
+const CAPTURE: &str = "capture";
 const AUTOSTART: &str = "autostart";
 const QUIT: &str = "quit";
 /// Followed by the value written in the settings file.
@@ -28,7 +33,9 @@ pub fn create(app: &App) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             OPEN => window::show(app),
-            SETTINGS => open_settings(app),
+            SETTINGS => settings_window::open(app),
+            COMMANDS => open_commands(app),
+            CAPTURE => capture::start(app),
             AUTOSTART => toggle_autostart(app),
             QUIT => app.exit(0),
             id => {
@@ -36,7 +43,7 @@ pub fn create(app: &App) -> tauri::Result<()> {
                     .strip_prefix(LANGUAGE)
                     .and_then(LanguagePreference::parse)
                 {
-                    change_language(app, language);
+                    set_language(app, language);
                 }
             }
         })
@@ -92,7 +99,9 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         app,
         &[
             &item(OPEN, "tray.open")?,
+            &item(CAPTURE, "tray.capture")?,
             &item(SETTINGS, "tray.settings")?,
+            &item(COMMANDS, "tray.commands")?,
             &languages,
             &autostart,
             &item(QUIT, "tray.quit")?,
@@ -101,7 +110,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 }
 
 /// Redraws the menu, so that ticks and labels match the settings.
-fn refresh(app: &AppHandle) {
+pub(super) fn refresh(app: &AppHandle) {
     let redrawn = menu(app).and_then(|menu| match app.tray_by_id(TRAY) {
         Some(tray) => tray.set_menu(Some(menu)),
         None => Ok(()),
@@ -111,11 +120,10 @@ fn refresh(app: &AppHandle) {
     }
 }
 
-fn open_settings(app: &AppHandle) {
-    // Changes made in the editor apply the next time Zas starts.
-    let preferences = app.state::<Preferences>();
-    if let Err(error) = Command::new("notepad.exe").arg(preferences.path()).spawn() {
-        eprintln!("Cannot open the settings file: {error}");
+fn open_commands(app: &AppHandle) {
+    let commands = app.state::<Commands>();
+    if let Err(error) = Command::new("explorer.exe").arg(commands.root()).spawn() {
+        eprintln!("Cannot open the commands folder: {error}");
     }
 }
 
@@ -133,7 +141,7 @@ fn toggle_autostart(app: &AppHandle) {
     refresh(app);
 }
 
-fn change_language(app: &AppHandle, language: LanguagePreference) {
+pub(super) fn set_language(app: &AppHandle, language: LanguagePreference) {
     let preferences = app.state::<Preferences>();
     if let Err(problem) = preferences.update(|settings| settings.language = language) {
         eprintln!("{}", translate(Locale::En, &problem));

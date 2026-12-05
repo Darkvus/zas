@@ -2,6 +2,8 @@
 
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewWindow};
 
+use super::scripts::Commands;
+
 const LABEL: &str = "main";
 /// Logical size of the window with a full list of results. Centring on the full
 /// height keeps the input in the same place while the list grows downwards.
@@ -22,6 +24,12 @@ pub fn toggle(app: &AppHandle) {
     }
 }
 
+/// Whether the launcher is on screen.
+pub fn is_open(app: &AppHandle) -> bool {
+    app.get_webview_window(LABEL)
+        .is_some_and(|window| window.is_visible().unwrap_or(false))
+}
+
 pub fn show(app: &AppHandle) {
     let Some(window) = app.get_webview_window(LABEL) else {
         return;
@@ -29,6 +37,10 @@ pub fn show(app: &AppHandle) {
     // Showing in the wrong place is better than not showing at all.
     if let Err(error) = centre_on_cursor_monitor(&window) {
         eprintln!("Cannot position the window: {error}");
+    }
+    // Commands added since the last time are there by the first keystroke.
+    if let Some(commands) = app.try_state::<Commands>() {
+        commands.reload_in_background();
     }
     let shown = window
         .emit(SHOWN_EVENT, ())

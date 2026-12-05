@@ -1,8 +1,13 @@
 //! Everything the user touches: commands for the UI, hotkey, tray and window.
 
+mod capture;
 mod commands;
 mod hotkey;
+mod icons;
 mod preferences;
+mod runner;
+mod scripts;
+mod settings_window;
 mod tray;
 mod view;
 mod window;
@@ -13,9 +18,9 @@ use std::time::Duration;
 
 use tauri::{AppHandle, DeviceEventFilter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
-use zas_core::application::{AppCatalog, Launcher};
+use zas_core::application::{ActionRouter, AppCatalog, Builtin, Launcher};
 
-use crate::infrastructure::apps::{installed_apps, WindowsRunner};
+use crate::infrastructure::apps::installed_apps;
 use crate::infrastructure::settings::SettingsStore;
 use preferences::Preferences;
 
@@ -39,27 +44,66 @@ pub fn run() -> tauri::Result<()> {
         .plugin(hotkey::plugin())
         .invoke_handler(tauri::generate_handler![
             commands::search,
+            commands::app_icon,
             commands::run,
             commands::hide,
             commands::status,
             commands::set_hotkey,
+            commands::cancel_run,
+            settings_window::settings,
+            settings_window::set_capture_hotkey,
+            settings_window::set_language,
+            settings_window::set_autostart,
+            settings_window::open_commands_folder,
+            settings_window::edit_commands,
+            settings_window::set_editor,
+            settings_window::open_settings_file,
+            capture::take_screenshot,
+            capture::capture_show,
+            capture::capture_close,
+            capture::copy_image,
+            capture::save_image,
         ])
         .setup(|app| {
             let directory = app.path().config_dir()?.join("Zas");
             let catalog = Arc::new(AppCatalog::default());
             scan_apps_in_background(Arc::clone(&catalog));
-            app.manage(Launcher::new(vec![catalog], Box::new(WindowsRunner)));
+            let commands = scripts::Commands::load(&directory, app.handle());
+            let scripts = commands.source();
+            let builtin = Arc::new(Builtin::new(commands.root().to_path_buf()));
+            app.manage(Launcher::new(
+                vec![catalog, Arc::clone(&scripts) as _, builtin],
+                Box::new(ActionRouter::new(
+                    scripts,
+                    Box::new(runner::AppRunner::new(app.handle().clone())),
+                )),
+            ));
+            app.manage(commands);
+            app.manage(icons::Icons::default());
 
             let preferences = Preferences::load(SettingsStore::new(&directory));
             let hotkey = hotkey::Hotkey::start(app.handle(), &preferences);
+            app.manage(capture::Capture::new(
+                &preferences.settings().capture_hotkey,
+            ));
+            capture::register(app.handle());
             app.manage(preferences);
             app.manage(hotkey);
             tray::create(app)?;
             Ok(())
         })
         .on_window_event(|window, event| match event {
+            // The screenshot window stays until the user is done with it.
+            WindowEvent::CloseRequested { api, .. } if window.label() == "capture" => {
+                api.prevent_close();
+                capture::finish(window.app_handle());
+            }
+            _ if window.label() != "main" => {}
             // A problem stays on screen until it is solved or dismissed with Esc.
-            WindowEvent::Focused(false) if !needs_attention(window.app_handle()) => {
+            WindowEvent::Focused(false)
+                if !needs_attention(window.app_handle())
+                    && !command_running(window.app_handle()) =>
+            {
                 window::hide(window.app_handle())
             }
             // Alt+F4 hides the launcher; "Quit" in the tray ends it.
@@ -77,6 +121,12 @@ pub fn run() -> tauri::Result<()> {
             }
         });
     Ok(())
+}
+
+/// A command that shows its output keeps the window until it ends or is stopped.
+fn command_running(app: &AppHandle) -> bool {
+    app.try_state::<scripts::Commands>()
+        .is_some_and(|commands| commands.is_running())
 }
 
 fn needs_attention(app: &AppHandle) -> bool {

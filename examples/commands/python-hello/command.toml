@@ -1,0 +1,5 @@
+# Type "py your words" in Zas.
+name = "Hello (Python)"
+keyword = "py"
+description = "Echoes the query and offers a web search"
+run = "main.py"

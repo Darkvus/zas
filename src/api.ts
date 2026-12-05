@@ -4,7 +4,19 @@ import type { Locale, Message } from "./i18n";
 export interface Result {
   id: string;
   title: string;
-  kind: "application";
+  subtitle: string | null;
+  reason: Message | null;
+  hint: Message | null;
+  badge: string | null;
+  /** The application whose icon the tile shows. */
+  icon: string | null;
+  kind: "application" | "keyword" | "script" | "scriptError";
+}
+
+/** What the window does after a result was run. */
+export interface Ran {
+  complete: string | null;
+  notice: Message | null;
 }
 
 export interface Status {
@@ -13,10 +25,41 @@ export interface Status {
   locale: Locale;
 }
 
+/** What the settings window shows. */
+export interface Settings {
+  hotkey: string;
+  captureHotkey: string;
+  language: "system" | Locale;
+  autostart: boolean;
+  /** The id of the editor chosen, or `auto`. */
+  editor: string;
+  editors: { id: string; name: string }[];
+  problem: Message | null;
+}
+
 export const api = {
   search: (query: string) => invoke<Result[]>("search", { query }),
-  run: (id: string) => invoke<void>("run", { id }),
+  run: (id: string) => invoke<Ran>("run", { id }),
   hide: () => invoke<void>("hide"),
+  cancelRun: () => invoke<void>("cancel_run"),
   status: () => invoke<Status>("status"),
   setHotkey: (shortcut: string) => invoke<Status>("set_hotkey", { shortcut }),
+  appIcon: (id: string) => invoke<ArrayBuffer>("app_icon", { id }),
+  settings: () => invoke<Settings>("settings"),
+  setCaptureHotkey: (shortcut: string) => invoke<Settings>("set_capture_hotkey", { shortcut }),
+  setLanguage: (language: string) => invoke<Settings>("set_language", { language }),
+  setAutostart: (enabled: boolean) => invoke<Settings>("set_autostart", { enabled }),
+  openCommandsFolder: () => invoke<void>("open_commands_folder"),
+  editCommands: () => invoke<void>("edit_commands"),
+  setEditor: (editor: string) => invoke<Settings>("set_editor", { editor }),
+  openSettingsFile: () => invoke<void>("open_settings_file"),
+  // The screenshot: a picture is too large for JSON, so it travels as raw bytes.
+  takeScreenshot: () => invoke<ArrayBuffer>("take_screenshot"),
+  captureShow: () => invoke<void>("capture_show"),
+  captureClose: () => invoke<void>("capture_close"),
+  copyImage: (width: number, height: number, pixels: Uint8Array) =>
+    invoke<void>("copy_image", pixels, {
+      headers: { width: String(width), height: String(height) },
+    }),
+  saveImage: (png: ArrayBuffer) => invoke<string>("save_image", png),
 };

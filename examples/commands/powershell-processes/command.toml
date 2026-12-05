@@ -1,0 +1,5 @@
+# Type "ps chrome" to list running processes by name.
+name = "Processes (PowerShell)"
+keyword = "ps"
+description = "Running processes; Enter copies the id"
+run = "processes.ps1"

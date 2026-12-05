@@ -1,6 +1,7 @@
 use std::cmp::Reverse;
 use std::collections::HashMap;
 use std::fmt;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use crate::domain::{normalize, Action, Entry, Message, ResultId, Score};
@@ -14,6 +15,12 @@ pub struct Match {
 /// A provider of results. Adding a source does not change the search use case.
 pub trait SearchSource: Send + Sync {
     fn search(&self, query: &str) -> Vec<Match>;
+
+    /// Whether this query is meant for this source alone, as when it starts with
+    /// the keyword of a command. Then no other source is asked.
+    fn claims(&self, _query: &str) -> bool {
+        false
+    }
 }
 
 /// Performs an action on the host system.
@@ -48,10 +55,24 @@ impl fmt::Display for RunError {
 
 impl std::error::Error for RunError {}
 
+/// What running a result leaves to do.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Ran {
+    /// The launcher has something more to show, such as the output of a command.
+    pub keep_open: bool,
+    /// Text for the search box, when the result was a suggestion to type.
+    pub complete: Option<String>,
+    /// Something to tell the user before the launcher closes, for an action that
+    /// leaves nothing to see, such as copying.
+    pub notice: Option<Message>,
+}
+
 pub struct Launcher {
     sources: Vec<Arc<dyn SearchSource>>,
     runner: Box<dyn ActionRunner>,
     offered: Mutex<HashMap<ResultId, Action>>,
+    /// Counts searches, so that a slow one cannot replace the answer to a newer one.
+    latest: AtomicU64,
 }
 
 impl Launcher {
@@ -60,14 +81,25 @@ impl Launcher {
             sources,
             runner,
             offered: Mutex::new(HashMap::new()),
+            latest: AtomicU64::new(0),
         }
     }
 
     /// Best results first, at most `limit`.
     pub fn search(&self, query: &str, limit: usize) -> Vec<Entry> {
-        let mut matches: Vec<Match> = self
+        let ticket = self.latest.fetch_add(1, Ordering::SeqCst) + 1;
+        let claiming: Vec<_> = self
             .sources
             .iter()
+            .filter(|source| source.claims(query))
+            .collect();
+        let asked: Vec<_> = if claiming.is_empty() {
+            self.sources.iter().collect()
+        } else {
+            claiming
+        };
+        let mut matches: Vec<Match> = asked
+            .into_iter()
             .flat_map(|source| source.search(query))
             .collect();
         matches.sort_by_cached_key(|m| {
@@ -79,21 +111,40 @@ impl Launcher {
         });
         matches.truncate(limit);
         let entries: Vec<Entry> = matches.into_iter().map(|m| m.entry).collect();
-        *self.offered() = entries
-            .iter()
-            .map(|e| (e.id.clone(), e.action.clone()))
-            .collect();
+        let mut offered = self.offered();
+        // What is on screen belongs to the newest search, however long it takes.
+        if self.latest.load(Ordering::SeqCst) == ticket {
+            *offered = entries
+                .iter()
+                .map(|e| (e.id.clone(), e.action.clone()))
+                .collect();
+        }
         entries
     }
 
     /// Runs a result returned by the latest search.
-    pub fn run(&self, id: &ResultId) -> Result<(), RunError> {
+    pub fn run(&self, id: &ResultId) -> Result<Ran, RunError> {
         let action = self
             .offered()
             .get(id)
             .cloned()
             .ok_or(RunError::UnknownResult)?;
-        self.runner.run(&action).map_err(RunError::Failed)
+        // Typing a suggestion changes only the search box, not the host.
+        if let Action::Complete { text } = &action {
+            return Ok(Ran {
+                keep_open: true,
+                complete: Some(text.clone()),
+                ..Ran::default()
+            });
+        }
+        self.runner.run(&action).map_err(RunError::Failed)?;
+        // A copy leaves nothing on screen, so the launcher says it was done.
+        let notice = matches!(action, Action::Copy { .. }).then(|| Message::new("notice.copied"));
+        Ok(Ran {
+            keep_open: action.keeps_window_open() || notice.is_some(),
+            notice,
+            ..Ran::default()
+        })
     }
 
     fn offered(&self) -> MutexGuard<'_, HashMap<ResultId, Action>> {
@@ -130,14 +181,14 @@ mod tests {
 
     fn found(title: &str, score: u32) -> Match {
         Match {
-            entry: Entry {
-                id: ResultId(title.to_lowercase()),
-                title: title.into(),
-                kind: EntryKind::Application,
-                action: Action::LaunchApp {
+            entry: Entry::new(
+                ResultId(title.to_lowercase()),
+                title.into(),
+                EntryKind::Application,
+                Action::LaunchApp {
                     app_id: title.into(),
                 },
-            },
+            ),
             score: Score(score),
         }
     }
@@ -176,7 +227,13 @@ mod tests {
         let runner = Recorder::default();
         let launcher = launcher(vec![found("Paint", 1)], runner.clone());
         launcher.search("pa", 10);
-        assert_eq!(launcher.run(&ResultId("paint".into())), Ok(()));
+        assert_eq!(
+            launcher.run(&ResultId("paint".into())),
+            Ok(Ran {
+                keep_open: false,
+                ..Ran::default()
+            })
+        );
         assert_eq!(
             *runner.ran.lock().unwrap(),
             [Action::LaunchApp {
@@ -212,6 +269,165 @@ mod tests {
             RunError::Failed("5".into()).message(),
             Message::new("error.runFailed").with("reason", "5")
         );
+    }
+
+    /// Answers "slow" only when released, and anything else at once.
+    struct Gated {
+        release: Mutex<std::sync::mpsc::Receiver<()>>,
+        started: std::sync::mpsc::Sender<()>,
+    }
+
+    impl SearchSource for Gated {
+        fn search(&self, query: &str) -> Vec<Match> {
+            if query == "slow" {
+                self.started.send(()).unwrap();
+                self.release.lock().unwrap().recv().unwrap();
+                vec![found("Slow", 1)]
+            } else {
+                vec![found("Fast", 1)]
+            }
+        }
+    }
+
+    #[test]
+    fn a_slow_search_cannot_replace_a_newer_answer() {
+        let (release, wait) = std::sync::mpsc::channel();
+        let (started, is_running) = std::sync::mpsc::channel();
+        let runner = Recorder::default();
+        let launcher = Arc::new(Launcher::new(
+            vec![Arc::new(Gated {
+                release: Mutex::new(wait),
+                started,
+            })],
+            Box::new(runner.clone()),
+        ));
+        let slow = {
+            let launcher = Arc::clone(&launcher);
+            std::thread::spawn(move || launcher.search("slow", 10))
+        };
+        is_running.recv().unwrap();
+        assert_eq!(titles(&launcher.search("fast", 10)), ["Fast"]);
+        release.send(()).unwrap();
+        // It still answers its own caller...
+        assert_eq!(titles(&slow.join().unwrap()), ["Slow"]);
+        // ...but only the newer result can be run.
+        assert_eq!(
+            launcher.run(&ResultId("slow".into())),
+            Err(RunError::UnknownResult)
+        );
+        assert_eq!(
+            launcher.run(&ResultId("fast".into())),
+            Ok(Ran {
+                keep_open: false,
+                ..Ran::default()
+            })
+        );
+        assert_eq!(runner.ran.lock().unwrap().len(), 1);
+    }
+
+    struct Claiming(bool);
+
+    impl SearchSource for Claiming {
+        fn search(&self, _query: &str) -> Vec<Match> {
+            vec![found("Mine", 1)]
+        }
+
+        fn claims(&self, _query: &str) -> bool {
+            self.0
+        }
+    }
+
+    #[test]
+    fn a_source_that_claims_the_query_is_the_only_one_asked() {
+        let others = || Arc::new(Fixed(vec![found("Other", 9)])) as Arc<dyn SearchSource>;
+        let claiming = Launcher::new(
+            vec![others(), Arc::new(Claiming(true))],
+            Box::new(Recorder::default()),
+        );
+        assert_eq!(titles(&claiming.search("x", 10)), ["Mine"]);
+        let idle = Launcher::new(
+            vec![others(), Arc::new(Claiming(false))],
+            Box::new(Recorder::default()),
+        );
+        assert_eq!(titles(&idle.search("x", 10)), ["Other", "Mine"]);
+    }
+
+    #[test]
+    fn says_when_the_launcher_has_more_to_show() {
+        let command = |show_output| Match {
+            entry: Entry::new(
+                ResultId(format!("run-{show_output}")),
+                "Run".into(),
+                EntryKind::Script,
+                Action::RunScript {
+                    command: "c".into(),
+                    argument: String::new(),
+                    show_output,
+                },
+            ),
+            score: Score(1),
+        };
+        let launcher = launcher(vec![command(true), command(false)], Recorder::default());
+        launcher.search("x", 10);
+        assert_eq!(
+            launcher.run(&ResultId("run-true".into())),
+            Ok(Ran {
+                keep_open: true,
+                ..Ran::default()
+            })
+        );
+        assert_eq!(
+            launcher.run(&ResultId("run-false".into())),
+            Ok(Ran {
+                keep_open: false,
+                ..Ran::default()
+            })
+        );
+    }
+
+    #[test]
+    fn a_suggestion_only_fills_the_search_box() {
+        let suggestion = Match {
+            entry: Entry::new(
+                ResultId("keyword:pr".into()),
+                "Pull requests".into(),
+                EntryKind::Keyword,
+                Action::Complete { text: "pr ".into() },
+            ),
+            score: Score(1),
+        };
+        let runner = Recorder::default();
+        let launcher = launcher(vec![suggestion], runner.clone());
+        launcher.search("p", 10);
+        assert_eq!(
+            launcher.run(&ResultId("keyword:pr".into())),
+            Ok(Ran {
+                keep_open: true,
+                complete: Some("pr ".into()),
+                ..Ran::default()
+            })
+        );
+        // Nothing was asked of the host.
+        assert!(runner.ran.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_copy_says_so_before_the_launcher_closes() {
+        let copy = Match {
+            entry: Entry::new(
+                ResultId("copy".into()),
+                "Copy".into(),
+                EntryKind::Script,
+                Action::Copy { text: "hi".into() },
+            ),
+            score: Score(1),
+        };
+        let launcher = launcher(vec![copy], Recorder::default());
+        launcher.search("x", 10);
+        let ran = launcher.run(&ResultId("copy".into())).unwrap();
+        assert!(ran.keep_open);
+        assert_eq!(ran.notice, Some(Message::new("notice.copied")));
+        assert_eq!(ran.complete, None);
     }
 
     #[test]
