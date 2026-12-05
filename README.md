@@ -5,6 +5,15 @@
 A keyboard launcher for Windows developers who work with WSL. *¡Zas!* is the
 Spanish for something happening in a flash.
 
+## Install
+
+Download `zas-v0.3.0-windows-x64.exe` from the
+[latest release](https://github.com/Darkvus/zas/releases/latest), check it against
+`SHA256SUMS.txt`, and run it. There is no installer; Zas lives in the tray.
+The file is not code-signed yet, so SmartScreen may ask you to confirm.
+
+With [Scoop](https://scoop.sh): `scoop install https://raw.githubusercontent.com/Darkvus/zas/main/packaging/scoop/zas.json`
+
 ## Status
 
 Early development. Today Zas opens applications. The WSL features that give it a
