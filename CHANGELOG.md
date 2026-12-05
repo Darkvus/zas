@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - Calculator in the search box.
 - Results you pick often and lately rank higher (stored locally).
