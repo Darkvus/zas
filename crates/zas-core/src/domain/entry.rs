@@ -75,6 +75,8 @@ pub enum EntryKind {
     Project,
     /// A port something listens on.
     Port,
+    /// The answer to a sum typed in the search box.
+    Calculation,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Calculator in the search box.
+- Results you pick often and lately rank higher (stored locally).
+
 ## 0.3.0
 
 - WSL projects with their git state, opened in VS Code, Windows Terminal or Claude Code.

@@ -4,6 +4,7 @@ use std::fmt;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use super::Usage;
 use crate::domain::{normalize, Action, Entry, Message, ResultId, Score};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -70,6 +71,7 @@ pub struct Ran {
 pub struct Launcher {
     sources: Vec<Arc<dyn SearchSource>>,
     runner: Box<dyn ActionRunner>,
+    usage: Arc<Usage>,
     /// The action of each result, then its alternatives.
     offered: Mutex<HashMap<ResultId, Vec<Action>>>,
     /// Counts searches, so that a slow one cannot replace the answer to a newer one.
@@ -81,9 +83,16 @@ impl Launcher {
         Self {
             sources,
             runner,
+            usage: Arc::new(Usage::in_memory()),
             offered: Mutex::new(HashMap::new()),
             latest: AtomicU64::new(0),
         }
+    }
+
+    /// Ranks by what the user picks often, and remembers it in `usage`.
+    pub fn with_usage(mut self, usage: Arc<Usage>) -> Self {
+        self.usage = usage;
+        self
     }
 
     /// Best results first, at most `limit`.
@@ -105,7 +114,7 @@ impl Launcher {
             .collect();
         matches.sort_by_cached_key(|m| {
             (
-                Reverse(m.score),
+                Reverse(m.score.0 + self.usage.boost(&m.entry.id.0)),
                 normalize(&m.entry.title),
                 m.entry.id.0.clone(),
             )
@@ -146,6 +155,10 @@ impl Launcher {
             });
         }
         self.runner.run(&action).map_err(RunError::Failed)?;
+        // The sum is different every time; the others are worth remembering.
+        if id.0 != "calc" {
+            self.usage.record(&id.0);
+        }
         // A copy leaves nothing on screen, so the launcher says it was done.
         let notice = matches!(action, Action::Copy { .. }).then(|| Message::new("notice.copied"));
         Ok(Ran {

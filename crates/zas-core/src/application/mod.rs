@@ -1,13 +1,16 @@
 mod apps;
 mod builtin;
+mod calculator;
 mod launcher;
 mod ports;
 mod projects;
 mod scripts;
 mod translations;
+mod usage;
 
 pub use apps::{AppCatalog, InstalledApp};
 pub use builtin::Builtin;
+pub use calculator::Calculator;
 pub use launcher::{ActionRunner, Launcher, Match, Ran, RunError, SearchSource};
 pub use ports::PortSource;
 pub use projects::{ProjectCatalog, ProjectScanner, DEFAULT_ROOTS};
@@ -16,3 +19,4 @@ pub use scripts::{
     ScriptSource, StreamKind,
 };
 pub use translations::translate;
+pub use usage::Usage;
