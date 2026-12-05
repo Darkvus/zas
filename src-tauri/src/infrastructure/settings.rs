@@ -155,6 +155,7 @@ mod tests {
             capture_hotkey: String::new(),
             editor: "notepad".into(),
             language: LanguagePreference::Fixed(Locale::Es),
+            project_roots: vec!["~/code".into()],
         };
         store.save(&settings).unwrap();
         assert_eq!(store.load(), Ok(settings));
