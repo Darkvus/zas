@@ -10,7 +10,7 @@ export interface Result {
   badge: string | null;
   /** The application whose icon the tile shows. */
   icon: string | null;
-  kind: "application" | "keyword" | "script" | "scriptError" | "project";
+  kind: "application" | "keyword" | "script" | "scriptError" | "project" | "port";
 }
 
 /** What the window does after a result was run. */

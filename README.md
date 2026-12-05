@@ -14,11 +14,27 @@ reason to exist come next:
 |-------|---------|-------|
 | 1 | Open applications | Done |
 | 2 | Ranking by use, calculator, file search | Planned |
-| 3 | WSL projects with their git state, ports | Next |
+| 3 | WSL projects with their git state, ports | Done, to be checked by hand on more PCs |
 | 4 | Your own commands, as scripts of any type that return JSON | Done, see [docs/COMMANDS.md](docs/COMMANDS.md) |
 | 5 | Screenshot: select, annotate, copy or save (no upload) | Done |
 
 The full scope is in [docs/SPEC.md](docs/SPEC.md).
+
+## WSL projects and ports
+
+Type part of a project's name: Zas lists the git repositories of your WSL
+distributions with their branch and a `●` when there are uncommitted changes.
+
+| Key | Opens |
+|-----|-------|
+| `Enter` | VS Code, attached to the distribution (Remote WSL) |
+| `Ctrl+Enter` | A Windows Terminal tab in the folder |
+| `Shift+Enter` | Claude Code in a Windows Terminal tab |
+
+Type `port 8000` to see what listens on it, in Windows or in WSL. `Enter` opens
+`http://localhost:8000`; a second result stops the process (it is never offered when
+the owner is unknown). Projects are searched under `~/proyectos` and `~/projects`;
+change `project_roots` in the settings file.
 
 ## Use
 

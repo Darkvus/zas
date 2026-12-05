@@ -47,6 +47,7 @@ pub fn kind_name(kind: EntryKind) -> &'static str {
         EntryKind::Script => "script",
         EntryKind::ScriptError => "scriptError",
         EntryKind::Project => "project",
+        EntryKind::Port => "port",
     }
 }
 

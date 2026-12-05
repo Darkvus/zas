@@ -1,4 +1,4 @@
-use super::{Message, ProjectTool};
+use super::{Message, Origin, ProjectTool};
 
 /// Identifies a result. The UI only ever sends this back, never a command or a path.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -34,6 +34,11 @@ pub enum Action {
         path: String,
         tool: ProjectTool,
     },
+    /// Ends the process that owns a port.
+    StopProcess {
+        origin: Origin,
+        pid: u32,
+    },
     /// Starts a script command. With `show_output` the launcher stays open and
     /// shows what it prints; without, the command runs on its own.
     RunScript {
@@ -68,6 +73,8 @@ pub enum EntryKind {
     ScriptError,
     /// A git repository inside a WSL distribution.
     Project,
+    /// A port something listens on.
+    Port,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

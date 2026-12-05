@@ -53,6 +53,7 @@ const SECTIONS: Partial<Record<Result["kind"], Key>> = {
   keyword: "section.keyword",
   application: "section.application",
   project: "section.project",
+  port: "section.port",
 };
 
 export function App() {
