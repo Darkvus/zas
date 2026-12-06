@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- System commands: `lock`, `sleep`, `restart`, `shutdown`, `sign out`, `empty recycle bin` (these ask to confirm) and `ip`.
 - Web searches: `g`, `gh`, `yt`, `so`, `maps`, `wiki`, and your own keywords in `settings.toml` (`quick_links`).
 - `code <project>`: choose VS Code in WSL (Remote WSL) or VS Code for Windows, in a new window. `Alt+Enter` on a project opens the Windows one.
 

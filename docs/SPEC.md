@@ -48,6 +48,7 @@ Non-goals for v1
 | F2.2 | Calculator | `2*(3+4)` shows `14`; `Enter` copies it. No `eval`. |
 | F2.3 | File search | `file report`, through Everything's `es.exe`. If it is not installed, show one hint result and nothing else breaks. |
 | F2.6 | Web searches | `g rust` opens a search in the browser. Keywords and addresses are configurable (`quick_links`); only `http`/`https`, query URL-encoded. |
+| F2.7 | System commands | `lock`, `sleep`, `restart`, `shutdown`, `sign out`, `empty recycle bin`, `ip`. Anything that loses work needs a second `Enter` (`confirm …`). Fixed command lines, no shell. |
 
 ### Phase 3: WSL (the differentiator)
 

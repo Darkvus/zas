@@ -1,4 +1,4 @@
-use super::{Message, Origin, ProjectTool};
+use super::{Message, Origin, ProjectTool, SystemCommand};
 
 /// Identifies a result. The UI only ever sends this back, never a command or a path.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -26,6 +26,8 @@ pub enum Action {
     },
     /// Takes a screenshot.
     Capture,
+    /// Locks, sleeps, restarts… the machine. Asking first is the search's job.
+    System(SystemCommand),
     /// Opens the settings window.
     Settings,
     /// Opens a project of a WSL distribution with a tool.

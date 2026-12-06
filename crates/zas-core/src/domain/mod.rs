@@ -6,6 +6,7 @@ mod message;
 mod port;
 mod project;
 mod script;
+mod system;
 mod win_space;
 
 pub use calc::{calculate, format_number};
@@ -20,4 +21,5 @@ pub use project::{
 pub use script::{
     parse_output, Mode, ProcessSpec, Runtime, ScriptCommand, ScriptItem, PROTOCOL_VERSION,
 };
+pub use system::SystemCommand;
 pub use win_space::{is_win_space, Modifiers, Verdict, WinSpace};

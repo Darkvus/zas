@@ -38,6 +38,7 @@ impl ActionRunner for AppRunner {
                 let spec = launch_spec(distro, path, *tool)?;
                 StdExecutor.start(&spec)
             }
+            Action::System(command) => StdExecutor.start(&command.spec()),
             Action::StopProcess { origin, pid } => {
                 let spec = stop_spec(origin, *pid)?;
                 StdExecutor.start(&spec)
