@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 - File search: `file report`, through Everything (`es.exe`).
 
