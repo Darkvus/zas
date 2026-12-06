@@ -43,6 +43,12 @@ distribuciones de WSL con su rama y un `●` si hay cambios sin confirmar.
 | `Enter` | VS Code, conectado a la distribución (Remote WSL) |
 | `Ctrl+Enter` | Una pestaña de Windows Terminal en la carpeta |
 | `Mayús+Enter` | Claude Code en una pestaña de Windows Terminal |
+| `Alt+Enter` | VS Code de Windows, en ventana nueva, sobre la carpeta vía `\\wsl.localhost` |
+
+Escribe `code zas` (o `vscode zas`) para ver dos resultados por proyecto, `zas (WSL)`
+y `zas (Windows)`, y elegir qué VS Code se abre. El de Windows necesita `code` en el
+`PATH` (el instalador de VS Code lo añade) y rechaza carpetas con caracteres que
+`cmd` lee como sintaxis (`& | ^ % " < > ! ( )`).
 
 Escribe `port 8000` (o `puerto 8000`) para ver qué escucha en ese puerto, en Windows
 o en WSL. `Enter` abre `http://localhost:8000`; un segundo resultado detiene el
