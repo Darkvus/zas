@@ -5,19 +5,67 @@
 Un lanzador de teclado para quien programa en Windows con WSL. *¡Zas!*: algo que
 ocurre en un instante.
 
+![Zas: aplicaciones, una suma, proyectos de WSL, puertos y archivos desde un solo cuadro](docs/demo.gif)
+
+La demo está generada con la interfaz real y datos inventados.
+
+## Instalar
+
+Descarga `zas-v0.5.0-windows-x64.exe` de la
+[última versión](https://github.com/Darkvus/zas/releases/latest), compáralo con
+`SHA256SUMS.txt` y ejecútalo. No hay instalador: Zas vive en la bandeja del sistema.
+El archivo todavía no está firmado, así que SmartScreen puede pedirte confirmación.
+
+Con [Scoop](https://scoop.sh): `scoop install https://raw.githubusercontent.com/Darkvus/zas/main/packaging/scoop/zas.json`
+
 ## Estado
 
-En desarrollo inicial. Hoy Zas abre aplicaciones. Lo siguiente son las funciones
-de WSL, que son su razón de ser:
+En desarrollo inicial, pero todas las fases de abajo funcionan. Zas empezó como un
+lanzador de aplicaciones; las funciones de WSL son su razón de ser:
 
 | Fase | Contenido | Estado |
 |------|-----------|--------|
 | 1 | Abrir aplicaciones | Hecha |
-| 2 | Orden según el uso, calculadora, búsqueda de archivos | Prevista |
-| 3 | Proyectos de WSL con su estado de git, puertos | La siguiente |
-| 4 | Tus propios comandos, como scripts que devuelven JSON | Prevista |
+| 2 | Orden según el uso, calculadora, búsqueda de archivos | Hecha (la búsqueda de archivos necesita Everything) |
+| 3 | Proyectos de WSL con su estado de git, puertos | Hecha, por comprobar a mano en más equipos |
+| 4 | Tus propios comandos, como scripts de cualquier tipo que devuelven JSON | Hecha, consulta [docs/COMMANDS.md](docs/COMMANDS.md) |
+| 5 | Captura de pantalla: seleccionar, anotar, copiar o guardar (sin subir nada) | Hecha |
 
 El alcance completo está en [docs/SPEC.md](docs/SPEC.md) (en inglés).
+
+## Proyectos de WSL y puertos
+
+Escribe parte del nombre de un proyecto: Zas lista los repositorios git de tus
+distribuciones de WSL con su rama y un `●` si hay cambios sin confirmar.
+
+| Tecla | Abre |
+|-------|------|
+| `Enter` | VS Code, conectado a la distribución (Remote WSL) |
+| `Ctrl+Enter` | Una pestaña de Windows Terminal en la carpeta |
+| `Mayús+Enter` | Claude Code en una pestaña de Windows Terminal |
+
+Escribe `port 8000` (o `puerto 8000`) para ver qué escucha en ese puerto, en Windows
+o en WSL. `Enter` abre `http://localhost:8000`; un segundo resultado detiene el
+proceso (no se ofrece cuando no se sabe de quién es). Los proyectos se buscan en
+`~/proyectos` y `~/projects`; cambia `project_roots` en el archivo de configuración.
+
+## Búsqueda de archivos
+
+Escribe `file informe` (o `archivo informe`) para buscar archivos con
+[Everything](https://www.voidtools.com/) (también tiene que estar instalado su cliente
+de línea de comandos, `es.exe`). `Enter` abre el archivo y la acción alternativa copia
+su ruta. Sin Everything, Zas muestra un único resultado que abre la página de
+descarga. Las palabras que empiezan por `-` o `/` se ignoran, para que no actúen como
+opciones del cliente.
+
+## Calculadora y orden por uso
+
+Escribe una operación como `2*(3+4)` o `sqrt(16)+2` y `Enter` copia el resultado. Zas
+lee el texto por sí mismo; ningún intérprete de comandos evalúa nada. Operadores:
+`+ - * / % ^`, paréntesis, `pi`, `e` y `sqrt abs round floor ceil sin cos tan ln log`.
+
+Lo que eliges a menudo y hace poco sube en la lista. Los contadores quedan en
+`%APPDATA%\Zas\usage.json`.
 
 ## Uso
 
@@ -28,14 +76,14 @@ El alcance completo está en [docs/SPEC.md](docs/SPEC.md) (en inglés).
 | `Enter` | Abrir |
 | `Esc` | Cerrar |
 
-El icono junto al reloj abre el lanzador y el archivo de configuración, cambia el
-idioma, activa «Iniciar con Windows» (desactivado de serie) y cierra la
-aplicación.
+Las aplicaciones muestran su propio icono. La ventana de ajustes (escribe `ajustes`
+en el lanzador, o usa el icono de la bandeja) cambia los dos atajos grabando las
+teclas que pulses, el idioma y «Iniciar con Windows» (desactivado de serie).
 
 Zas está en español e inglés y usa el idioma de Windows salvo que elijas otro.
 
-La configuración está en `%APPDATA%\Zas\settings.toml`. Los cambios hechos en el
-archivo se aplican al volver a arrancar:
+La configuración está en `%APPDATA%\Zas\settings.toml`, que escribe la ventana de
+ajustes por ti. Los cambios hechos a mano se aplican al volver a arrancar:
 
 ```toml
 hotkey = "Win+Space"
@@ -54,15 +102,28 @@ Mientras Zas está abierto, `Win+Espacio` deja de cambiar el idioma del teclado,
 sobre una ventana ejecutada como administrador Windows se queda con el atajo. Si no
 te conviene, elige otro en el archivo de configuración.
 
+## Captura de pantalla
+
+Pulsa `PrintScreen` (o *Hacer una captura* en el menú de la bandeja), arrastra sobre
+la zona que quieras, dibuja encima si te apetece y `Enter` la copia, o `Ctrl+S` guarda
+un PNG en `Imágenes\Zas`. `Esc` cancela. No se sube nada.
+
+Windows 11 da `PrintScreen` al Recortes de forma predeterminada. Desactívalo en
+*Configuración, Accesibilidad, Teclado*, o elige otro atajo en `settings.toml`:
+
+```toml
+capture_hotkey = "Ctrl+Shift+S"   # vacío desactiva la captura
+```
+
 ## Privacidad
 
 Sin telemetría, y la aplicación no hace peticiones de red.
 
 ## Compilar
 
-Todavía no hay binarios publicados. Necesitas [Bun](https://bun.sh) 1.4, Rust (la
-versión de `rust-toolchain.toml`), las herramientas de compilación de C++ de Visual
-Studio y el runtime de WebView2.
+Para compilarlo tú (el binario publicado está en [Instalar](#instalar)) necesitas
+[Bun](https://bun.sh) 1.4, Rust (la versión de `rust-toolchain.toml`), las
+herramientas de compilación de C++ de Visual Studio y el runtime de WebView2.
 
 En Windows:
 
@@ -72,8 +133,19 @@ bun run build
 cargo build --release -p zas --features custom-protocol
 ```
 
-El programa queda en `target\release\zas.exe`. Para compilar desde WSL, consulta
-la [versión en inglés](README.md#build).
+El programa queda en `target\release\zas.exe`.
+
+Desde WSL, con las fuentes en el lado de Linux:
+
+```sh
+bun install
+cargo test                          # núcleo
+scripts/windows.sh                  # compilación release con la cadena de Windows
+scripts/windows.sh test -p zas      # pruebas que necesitan Windows
+```
+
+Esa compilación queda en `%USERPROFILE%\zas-build\target\release\zas.exe`. Cierra
+Zas antes de recompilar: Windows bloquea un ejecutable en uso.
 
 ## Contribuir
 
