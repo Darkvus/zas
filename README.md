@@ -22,7 +22,7 @@ reason to exist come next:
 | Phase | Content | State |
 |-------|---------|-------|
 | 1 | Open applications | Done |
-| 2 | Ranking by use, calculator, file search | Ranking and calculator done; file search planned |
+| 2 | Ranking by use, calculator, file search | Done (file search needs Everything) |
 | 3 | WSL projects with their git state, ports | Done, to be checked by hand on more PCs |
 | 4 | Your own commands, as scripts of any type that return JSON | Done, see [docs/COMMANDS.md](docs/COMMANDS.md) |
 | 5 | Screenshot: select, annotate, copy or save (no upload) | Done |
@@ -44,6 +44,14 @@ Type `port 8000` to see what listens on it, in Windows or in WSL. `Enter` opens
 `http://localhost:8000`; a second result stops the process (it is never offered when
 the owner is unknown). Projects are searched under `~/proyectos` and `~/projects`;
 change `project_roots` in the settings file.
+
+## File search
+
+Type `file report` to find files with [Everything](https://www.voidtools.com/) (the
+`es.exe` command-line client has to be installed too). `Enter` opens the file and the
+alternative action copies its path. Without Everything, Zas shows a single result that
+opens the download page. Words that start with `-` or `/` are ignored, so they cannot
+act as switches of the client.
 
 ## Calculator and ranking
 

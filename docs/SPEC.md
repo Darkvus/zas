@@ -1,6 +1,6 @@
 # Zas: specification
 
-Status: **approved on 2026-11-30**, phases 1, 3, 4 and 5 done, phase 2 without file search (4 and 5 brought forward on 2026-12-02).
+Status: **approved on 2026-11-30**, phases 1 to 5 done (4 and 5 brought forward on 2026-12-02).
 
 ## 1. Problem
 
@@ -46,7 +46,7 @@ Non-goals for v1
 |----|-------------|---------------------|
 | F2.1 | Ranking by use | Results chosen often and recently move up. Stored locally. |
 | F2.2 | Calculator | `2*(3+4)` shows `14`; `Enter` copies it. No `eval`. |
-| F2.3 | File search | Through Everything. If it is not installed, show one hint result and nothing else breaks. |
+| F2.3 | File search | `file report`, through Everything's `es.exe`. If it is not installed, show one hint result and nothing else breaks. |
 
 ### Phase 3: WSL (the differentiator)
 
