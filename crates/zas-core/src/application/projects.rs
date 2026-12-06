@@ -7,8 +7,8 @@ use std::time::Duration;
 
 use super::{ExecError, Limits, Match, ScriptExecutor, SearchSource};
 use crate::domain::{
-    is_safe_distro, match_score, parse_projects, Action, Entry, EntryKind, ProcessSpec, Project,
-    ProjectTool, ResultId, Score,
+    is_safe_distro, match_score, parse_projects, parse_windows_projects, Action, Entry, EntryKind,
+    Origin, ProcessSpec, Project, ProjectTool, ResultId, Score,
 };
 
 /// A project that matches by name beats an application that matches as well.
@@ -16,6 +16,13 @@ const PROJECT_BONUS: u32 = 300;
 
 /// Where projects are looked for when the user has not said.
 pub const DEFAULT_ROOTS: [&str; 2] = ["~/proyectos", "~/projects"];
+
+/// The same, for Windows folders. `%NAME%` is an environment variable.
+pub const DEFAULT_WINDOWS_ROOTS: [&str; 3] = [
+    r"%USERPROFILE%\proyectos",
+    r"%USERPROFILE%\projects",
+    r"%USERPROFILE%\source\repos",
+];
 
 /// Prints `path<TAB>branch<TAB>dirty` for every git repository up to two folders
 /// below each root. A constant: the roots arrive as arguments, never in the text.
@@ -34,6 +41,10 @@ done
 
 const LIST_LIMITS: Limits = Limits {
     timeout: Duration::from_secs(15),
+    max_output: 64 * 1024,
+};
+const GIT_LIMITS: Limits = Limits {
+    timeout: Duration::from_secs(10),
     max_output: 64 * 1024,
 };
 const SCAN_LIMITS: Limits = Limits {
@@ -94,6 +105,35 @@ impl<'a> ProjectScanner<'a> {
     }
 }
 
+/// Reads the git state of repositories found in Windows folders, through `git.exe`.
+/// Without Git the projects are still listed, without a branch.
+pub fn windows_projects(executor: &dyn ScriptExecutor, folders: &[PathBuf]) -> Vec<Project> {
+    let git = |folder: &str, args: &[&str]| -> Option<String> {
+        let mut all = vec!["-C".to_owned(), folder.to_owned()];
+        all.extend(args.iter().map(|a| (*a).to_owned()));
+        let spec = ProcessSpec {
+            program: "git.exe".into(),
+            args: all,
+            cwd: PathBuf::from("."),
+        };
+        executor.execute(&spec, GIT_LIMITS, &|| false).ok()
+    };
+    let lines: String = folders
+        .iter()
+        .filter_map(|folder| folder.to_str())
+        .map(|folder| {
+            let branch = git(folder, &["symbolic-ref", "--short", "-q", "HEAD"])
+                .or_else(|| git(folder, &["rev-parse", "--short", "HEAD"]))
+                .map(|b| b.trim().to_owned())
+                .unwrap_or_default();
+            let dirty = git(folder, &["status", "--porcelain", "--untracked-files=no"])
+                .is_some_and(|out| !out.trim().is_empty());
+            format!("{folder}\t{branch}\t{}\n", u8::from(dirty))
+        })
+        .collect();
+    parse_windows_projects(&lines)
+}
+
 /// `wsl.exe --list` prints UTF-16, which arrives here as text with a NUL after each
 /// letter. Names are ASCII in practice, so dropping the NULs and the byte order
 /// mark recovers them; one that is not is left out by the safety check.
@@ -133,9 +173,16 @@ impl ProjectCatalog {
     }
 }
 
+fn place_of(origin: &Origin) -> &str {
+    match origin {
+        Origin::Windows => "Windows",
+        Origin::Wsl(distro) => distro,
+    }
+}
+
 fn entry_of(project: &Project) -> Entry {
     let open = |tool| Action::OpenProject {
-        distro: project.distro.clone(),
+        origin: project.origin.clone(),
         path: project.path.clone(),
         tool,
     };
@@ -145,12 +192,20 @@ fn entry_of(project: &Project) -> Entry {
         (None, _) => "–".into(),
     };
     let mut entry = Entry::new(
-        ResultId(format!("project:{}:{}", project.distro, project.path)),
+        ResultId(format!(
+            "project:{}:{}",
+            place_of(&project.origin),
+            project.path
+        )),
         project.name().to_owned(),
         EntryKind::Project,
         open(ProjectTool::Code),
     );
-    entry.subtitle = Some(format!("{branch} · {} · {}", project.distro, project.path));
+    entry.subtitle = Some(format!(
+        "{branch} · {} · {}",
+        place_of(&project.origin),
+        project.path
+    ));
     entry.badge = Some("⎇".into());
     entry.alternatives = vec![
         open(ProjectTool::Terminal),
@@ -176,7 +231,7 @@ fn code_entry(project: &Project, tool: ProjectTool, place: &str) -> Entry {
     entry.id = ResultId(format!("{}:{place}", entry.id.0));
     entry.title = format!("{} ({place})", project.name());
     entry.action = Action::OpenProject {
-        distro: project.distro.clone(),
+        origin: project.origin.clone(),
         path: project.path.clone(),
         tool,
     };
@@ -196,16 +251,17 @@ impl SearchSource for ProjectCatalog {
                 .iter()
                 .filter_map(|project| {
                     let score = match_score(name, project.name())?;
-                    Some(
-                        [
+                    let ways: &[(ProjectTool, &str, u32)] = match project.origin {
+                        Origin::Windows => &[(ProjectTool::Code, "Windows", 0)],
+                        Origin::Wsl(_) => &[
                             (ProjectTool::Code, "WSL", 1),
                             (ProjectTool::CodeWindows, "Windows", 0),
-                        ]
-                        .map(|(tool, place, bonus)| Match {
-                            entry: code_entry(project, tool, place),
-                            score: Score(score.0 + PROJECT_BONUS + bonus),
-                        }),
-                    )
+                        ],
+                    };
+                    Some(ways.iter().map(move |&(tool, place, bonus)| Match {
+                        entry: code_entry(project, tool, place),
+                        score: Score(score.0 + PROJECT_BONUS + bonus),
+                    }))
                 })
                 .flatten()
                 .collect();
@@ -291,7 +347,9 @@ mod tests {
             .scan_all(&["~/work".to_owned()])
             .unwrap();
         assert_eq!(found.len(), 2);
-        assert!(found.iter().all(|p| p.distro == "Ubuntu"));
+        assert!(found
+            .iter()
+            .all(|p| p.origin == Origin::Wsl("Ubuntu".into())));
     }
 
     #[test]
@@ -356,6 +414,52 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    #[test]
+    fn windows_projects_get_their_git_state_from_git() {
+        struct Git;
+        impl ScriptExecutor for Git {
+            fn execute(
+                &self,
+                spec: &ProcessSpec,
+                _: Limits,
+                _: &(dyn Fn() -> bool + Sync),
+            ) -> Result<String, ExecError> {
+                assert_eq!(spec.program, "git.exe");
+                match spec.args[2].as_str() {
+                    "symbolic-ref" => Ok("main\n".into()),
+                    _ => Ok(" M file\n".into()),
+                }
+            }
+            fn start(&self, _: &ProcessSpec) -> Result<(), String> {
+                unreachable!()
+            }
+            fn stream(
+                &self,
+                _: &ProcessSpec,
+                _: usize,
+                _: &mut (dyn FnMut(StreamKind, &str) + Send),
+                _: &(dyn Fn() -> bool + Sync),
+            ) -> RunEnd {
+                unreachable!()
+            }
+        }
+        let found = windows_projects(&Git, &[PathBuf::from(r"C:\Users\a\proyectos\zas")]);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].origin, Origin::Windows);
+        assert_eq!(found[0].name(), "zas");
+        assert_eq!(found[0].branch.as_deref(), Some("main"));
+        assert!(found[0].dirty);
+    }
+
+    #[test]
+    fn code_keyword_offers_a_single_windows_result_for_windows_projects() {
+        let catalog = ProjectCatalog::default();
+        catalog.replace(parse_windows_projects("C:\\p\\zas\tmain\t0\n"));
+        let found = catalog.search("code zas");
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].entry.title, "zas (Windows)");
     }
 
     #[test]

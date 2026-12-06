@@ -36,7 +36,7 @@ pub enum Action {
     Settings,
     /// Opens a project of a WSL distribution with a tool.
     OpenProject {
-        distro: String,
+        origin: Origin,
         path: String,
         tool: ProjectTool,
     },

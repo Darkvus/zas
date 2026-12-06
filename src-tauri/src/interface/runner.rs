@@ -42,8 +42,8 @@ impl ActionRunner for AppRunner {
                 settings_window::open(&self.app);
                 Ok(())
             }
-            Action::OpenProject { distro, path, tool } => {
-                let spec = launch_spec(distro, path, *tool)?;
+            Action::OpenProject { origin, path, tool } => {
+                let spec = launch_spec(origin, path, *tool)?;
                 StdExecutor.start(&spec)
             }
             Action::StopProcess { origin, pid } => {

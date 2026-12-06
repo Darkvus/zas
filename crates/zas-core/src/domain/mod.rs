@@ -15,7 +15,8 @@ pub use matching::{match_score, normalize, Score};
 pub use message::Message;
 pub use port::{dedupe, parse_netstat, parse_ss, parse_tasklist, stop_spec, Listener, Origin};
 pub use project::{
-    is_safe_distro, is_safe_path, launch_spec, parse_projects, Project, ProjectTool,
+    is_safe_distro, is_safe_path, is_safe_windows_path, launch_spec, parse_projects,
+    parse_windows_projects, Project, ProjectTool,
 };
 pub use script::{
     parse_output, Mode, ProcessSpec, Runtime, ScriptCommand, ScriptItem, PROTOCOL_VERSION,
