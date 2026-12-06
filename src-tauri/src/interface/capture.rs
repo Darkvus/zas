@@ -247,6 +247,40 @@ pub fn copy_image(request: Request<'_>) -> Result<(), MessageView> {
     clipboard::copy_image(number("width")?, number("height")?, pixels).map_err(failed)
 }
 
+/// Text for the clipboard, such as the path of a picture that was saved.
+#[tauri::command]
+pub fn copy_text(text: String) -> Result<(), MessageView> {
+    clipboard::copy_text(&text).map_err(|reason| {
+        Message::new("error.copyFailed")
+            .with("reason", reason)
+            .into()
+    })
+}
+
+/// Shows a saved picture in Explorer. Only files inside `Pictures\Zas`.
+#[tauri::command]
+pub fn reveal_image(app: AppHandle, path: String) -> Result<(), MessageView> {
+    use std::os::windows::process::CommandExt;
+    let failed =
+        |reason: String| MessageView::from(Message::new("error.runFailed").with("reason", reason));
+    let folder = app
+        .path()
+        .picture_dir()
+        .map_err(|error| failed(error.to_string()))?
+        .join("Zas");
+    let file = fs::canonicalize(&path).map_err(|error| failed(error.to_string()))?;
+    let folder = fs::canonicalize(&folder).map_err(|error| failed(error.to_string()))?;
+    if file.parent() != Some(folder.as_path()) || path.contains('"') {
+        return Err(failed("that file is not one of the screenshots".into()));
+    }
+    // Explorer reads `/select,` and the path as one argument, with the quotes in it.
+    std::process::Command::new("explorer.exe")
+        .raw_arg(format!("/select,\"{path}\""))
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| failed(error.to_string()))
+}
+
 /// A PNG file. Saved in `Pictures\Zas`; returns where.
 #[tauri::command]
 pub fn save_image(app: AppHandle, request: Request<'_>) -> Result<String, MessageView> {

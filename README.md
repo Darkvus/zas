@@ -161,6 +161,11 @@ want, annotate it if you like (pen, line, arrow, rectangle, highlighter, pixelat
 hide a token or an email, numbered steps, text; three thicknesses), then `Enter` copies it and `Ctrl+S` saves a PNG in
 `Pictures\Zas`. `Esc` cancels. Nothing is uploaded.
 
+More ways to save: `Ctrl+Shift+S` also shows the file in Explorer, `Ctrl+P` copies its
+path, and `Ctrl+L` copies the path as WSL sees it (`/mnt/c/Users/...`), ready to paste
+into a Linux terminal or into Claude Code. The settings window has a button that opens
+the Windows keyboard settings, where `PrintScreen` can be taken from the Snipping Tool.
+
 Windows 11 gives `PrintScreen` to the Snipping Tool by default. Turn that off in
 *Settings, Accessibility, Keyboard*, or pick another shortcut in `settings.toml`:
 
