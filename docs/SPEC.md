@@ -96,6 +96,7 @@ requests of its own.
 | F5.1 | Shortcut | `PrintScreen` by default, `capture_hotkey` in the settings file, empty turns it off. Also in the tray menu. If the shortcut cannot be registered, the tray entry still works. |
 | F5.2 | Picture first | The screen under the cursor is captured before any Zas window opens, so Zas is never in the picture. The launcher is hidden first if it is open. |
 | F5.3 | Selection | Drag to select. The selection can be moved and resized by its handles, shows its size in pixels, and a new drag outside it starts another. |
+| F5.7 | Modes | A click on a window selects it; `R` repeats the last area; a 5 second delay (launcher or tray); all screens copied to the clipboard without a window. |
 | F5.4 | Annotations | Pen, line, arrow, rectangle, highlighter, pixelate (hides what is under it), numbered steps and text; three thicknesses; six colours; undo. They are clipped to the selection. |
 | F5.5 | Output | `Enter` or `Ctrl+C` copies the selection to the clipboard; `Ctrl+S` saves a PNG in `Pictures\Zas` and never overwrites a file; `Esc` closes. |
 | F5.6 | Fidelity | The copy and the file are the selected pixels at the screen's own resolution, not scaled. |
@@ -103,7 +104,7 @@ requests of its own.
 Known limits of the screenshot
 
 - Windows 11 gives `PrintScreen` to the Snipping Tool. Turn that off in *Settings, Accessibility, Keyboard*, or choose another `capture_hotkey`.
-- Only the screen under the cursor is captured, not all screens at once.
+- The editor works on the screen under the cursor; all screens at once go straight to the clipboard, without annotations.
 - Protected video (DRM) is black in the picture, as in every screenshot tool that uses GDI.
 - No upload: the screenshot never uses the network.
 

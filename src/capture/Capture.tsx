@@ -18,9 +18,11 @@ import {
   type Size,
   clampPoint,
   contains,
+  fitsIn,
   handleAt,
   handlePoints,
   moveRect,
+  rectAt,
   rectFrom,
   resizeRect,
   toolbarPosition,
@@ -85,6 +87,8 @@ export function Capture() {
   const bar = useRef<HTMLDivElement>(null);
   const source = useRef<HTMLCanvasElement | null>(null);
   const drag = useRef<Drag | null>(null);
+  /** The last area copied or saved, for `R`. */
+  const lastArea = useRef<Rect | null>(null);
 
   const [size, setSize] = useState<Size | null>(null);
   const [selection, setSelection] = useState<Rect | null>(null);
@@ -93,6 +97,9 @@ export function Capture() {
   const [tool, setTool] = useState<Tool | null>(null);
   const [color, setColor] = useState(COLORS[0] ?? "#e5322d");
   const [weight, setWeight] = useState(1);
+  /** Windows in the picture, and the one under the pointer. */
+  const [windows, setWindows] = useState<Rect[]>([]);
+  const [hover, setHover] = useState<Rect | null>(null);
   /** A text being typed: where it goes, in picture pixels. */
   const [typing, setTyping] = useState<{ at: Point; value: string } | null>(null);
   const [locale, setLocale] = useState<Locale>("en");
@@ -114,6 +121,7 @@ export function Capture() {
     setDraft(null);
     setTool(null);
     setTyping(null);
+    setHover(null);
     setNotice(null);
     api.captureClose().catch((reason) => console.error(reason));
   }, []);
@@ -132,6 +140,13 @@ export function Capture() {
     const pixels = new Uint8ClampedArray(buffer, 8, width * height * 4);
     picture.getContext("2d")?.putImageData(new ImageData(pixels, width, height), 0, 0);
     source.current = picture;
+    setHover(null);
+    setWindows(
+      await api
+        .captureWindows()
+        .then((list) => list.map(([x, y, w, h]) => ({ x, y, w, h })))
+        .catch(() => []),
+    );
     setSelection(null);
     setShapes([]);
     setDraft(null);
@@ -177,7 +192,15 @@ export function Capture() {
     ctx.drawImage(picture, 0, 0);
     ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
     if (!selection) {
-      ctx.fillRect(0, 0, size.w, size.h);
+      ctx.beginPath();
+      ctx.rect(0, 0, size.w, size.h);
+      if (hover) ctx.rect(hover.x, hover.y, hover.w, hover.h);
+      ctx.fill("evenodd");
+      if (hover) {
+        ctx.strokeStyle = "#8b7cff";
+        ctx.lineWidth = 3 * scale;
+        ctx.strokeRect(hover.x, hover.y, hover.w, hover.h);
+      }
       return;
     }
     ctx.beginPath();
@@ -202,12 +225,13 @@ export function Capture() {
       ctx.fillRect(point.x - half, point.y - half, half * 2, half * 2);
       ctx.strokeRect(point.x - half, point.y - half, half * 2, half * 2);
     }
-  }, [size, selection, shapes, draft, scale]);
+  }, [size, selection, shapes, draft, scale, hover]);
 
   /** The selection with its annotations, as pixels. */
   const render = (): HTMLCanvasElement | null => {
     const picture = source.current;
     if (!selection || !picture) return null;
+    lastArea.current = selection;
     const [x, y] = [Math.round(selection.x), Math.round(selection.y)];
     const [w, h] = [Math.max(1, Math.round(selection.w)), Math.max(1, Math.round(selection.h))];
     const out = document.createElement("canvas");
@@ -295,6 +319,8 @@ export function Capture() {
       else if (control && key === "p") void save("path");
       else if (control && key === "l") void save("wsl");
       else if (control && key === "z") undo();
+      else if (key === "r" && !control && !selection && size && lastArea.current && fitsIn(lastArea.current, size))
+        setSelection(lastArea.current);
       else return;
       event.preventDefault();
     };
@@ -355,6 +381,7 @@ export function Capture() {
     const point = toImage(event);
     const current = drag.current;
     if (!current) {
+      if (!selection) setHover(rectAt(windows, point));
       const handle = selection ? handleAt(selection, point, REACH * scale) : null;
       event.currentTarget.style.cursor = handle
         ? CURSORS[handle]
@@ -397,8 +424,10 @@ export function Capture() {
     const current = drag.current;
     drag.current = null;
     setDragging(false);
-    if (current?.kind === "select" && selection && (selection.w < MIN_SELECTION * scale || selection.h < MIN_SELECTION * scale)) {
-      setSelection(null);
+    const tiny = !selection || selection.w < MIN_SELECTION * scale || selection.h < MIN_SELECTION * scale;
+    if (current?.kind === "select" && tiny) {
+      // A click, not a drag: take the window that was under it.
+      setSelection(hover);
     }
     if (current?.kind === "draw" && draft) {
       if (draft.tool === "text") {

@@ -58,6 +58,8 @@ export const api = {
   takeScreenshot: () => invoke<ArrayBuffer>("take_screenshot"),
   captureShow: () => invoke<void>("capture_show"),
   captureClose: () => invoke<void>("capture_close"),
+  /** Windows in the picture as `[x, y, width, height]`, the one on top first. */
+  captureWindows: () => invoke<[number, number, number, number][]>("capture_windows"),
   copyImage: (width: number, height: number, pixels: Uint8Array) =>
     invoke<void>("copy_image", pixels, {
       headers: { width: String(width), height: String(height) },

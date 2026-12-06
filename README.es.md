@@ -116,6 +116,11 @@ resaltador, pixelar para ocultar un token o un correo, pasos numerados, texto; t
 grosores) y `Enter` la copia, o `Ctrl+S` guarda
 un PNG en `Imágenes\Zas`. `Esc` cancela. No se sube nada.
 
+Haz clic en una ventana en vez de arrastrar para seleccionar justo esa ventana, y pulsa
+`R` para repetir la última zona. Escribe `temporizador` en el lanzador (o usa el menú de
+la bandeja) para capturar a los 5 segundos, lo que permite fotografiar menús y
+tooltips, y `todas las pantallas` para copiar al portapapeles una imagen de todas.
+
 Más formas de guardar: `Ctrl+Mayús+S` además muestra el archivo en el Explorador,
 `Ctrl+P` copia su ruta y `Ctrl+L` copia la ruta tal como la ve WSL
 (`/mnt/c/Users/...`), lista para pegar en una terminal de Linux o en Claude Code. La

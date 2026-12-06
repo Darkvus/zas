@@ -30,6 +30,14 @@ impl ActionRunner for AppRunner {
                 capture::start(&self.app);
                 Ok(())
             }
+            Action::CaptureAfter { seconds } => {
+                capture::start_after(&self.app, *seconds);
+                Ok(())
+            }
+            Action::CaptureAll => {
+                capture::capture_all(&self.app);
+                Ok(())
+            }
             Action::Settings => {
                 settings_window::open(&self.app);
                 Ok(())
