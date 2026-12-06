@@ -22,7 +22,8 @@ use tauri_plugin_autostart::MacosLauncher;
 use zas_core::application::{
     windows_projects, ActionRouter, AppCatalog, Builtin, Calculator, ClipboardHistory,
     ClipboardSource, FileSource, Launcher, PortSource, ProjectCatalog, ProjectScanner,
-    UpdateNotice, UpdateSource, Usage, WebSource, DEFAULT_ROOTS, DEFAULT_WINDOWS_ROOTS,
+    SystemSource, UpdateNotice, UpdateSource, Usage, WebSource, DEFAULT_ROOTS,
+    DEFAULT_WINDOWS_ROOTS,
 };
 use zas_core::infrastructure::{find_git_folders, StdExecutor};
 
@@ -111,6 +112,7 @@ pub fn run() -> tauri::Result<()> {
                         Arc::new(PortSource::new(Arc::new(StdExecutor))),
                         Arc::new(FileSource::new(Arc::new(StdExecutor))),
                         Arc::new(WebSource::new(quick_links)),
+                        Arc::new(SystemSource::default()),
                         Arc::new(ClipboardSource::new(Arc::clone(&history))),
                         Arc::clone(&scripts) as _,
                         builtin,

@@ -93,6 +93,13 @@ nothing is written to disk and it is gone when Zas quits. It keeps the last 50 t
 (not longer than 20,000 characters) and skips what password managers mark as private.
 Set `clipboard_history = false` in the settings file to turn it off.
 
+## System commands
+
+Type `lock`, `sleep`, `restart`, `shutdown`, `sign out` or `empty recycle bin`. Locking
+and sleeping happen on `Enter`. The others only type `confirm restart` (or the like) in
+the box: you have to press `Enter` a second time, so a stray key cannot restart the PC.
+`ip` shows the address your PC uses on the network and `Enter` copies it (nothing is sent).
+
 ## Calculator and ranking
 
 Type a sum such as `2*(3+4)` or `sqrt(16)+2` and `Enter` copies the answer. Zas reads

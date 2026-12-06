@@ -1,4 +1,4 @@
-use super::{Message, Origin, ProjectTool};
+use super::{Message, Origin, ProjectTool, SystemCommand};
 
 /// Identifies a result. The UI only ever sends this back, never a command or a path.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -28,6 +28,8 @@ pub enum Action {
     ClearClipboardHistory,
     /// Takes a screenshot.
     Capture,
+    /// Locks, sleeps, restarts… the machine. Asking first is the search's job.
+    System(SystemCommand),
     /// Takes a screenshot after a pause, to catch menus and tooltips.
     CaptureAfter {
         seconds: u32,

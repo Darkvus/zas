@@ -89,6 +89,7 @@ impl ActionRunner for WindowsRunner {
             | Action::Settings
             | Action::OpenProject { .. }
             | Action::StopProcess { .. }
+            | Action::System(_)
             | Action::Complete { .. } => Err("that cannot be done from here".into()),
         }
     }

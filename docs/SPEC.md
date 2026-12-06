@@ -49,6 +49,7 @@ Non-goals for v1
 | F2.5 | Update notice | Off by default; the user turns it on in the settings or the tray. Once a day Zas asks the GitHub API for the latest release (through `curl.exe`) and shows "Zas X is available" in the launcher when it is newer. It never downloads or installs anything. |
 | F2.3 | File search | `file report`, through Everything's `es.exe`. If it is not installed, show one hint result and nothing else breaks. |
 | F2.6 | Web searches | `g rust` opens a search in the browser. Keywords and addresses are configurable (`quick_links`); only `http`/`https`, query URL-encoded. |
+| F2.7 | System commands | `lock`, `sleep`, `restart`, `shutdown`, `sign out`, `empty recycle bin`, `ip`. Anything that loses work needs a second `Enter` (`confirm …`). Fixed command lines, no shell. |
 | F2.4 | Clipboard history | `clip` lists the last 50 copies, `clip <text>` filters, `Enter` copies again, `clip clear` forgets. Memory only; texts that password managers mark as private are skipped. |
 
 ### Phase 3: WSL (the differentiator)

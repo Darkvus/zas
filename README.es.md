@@ -97,6 +97,14 @@ Zas. Guarda los últimos 50 textos (de hasta 20 000 caracteres) y se salta lo qu
 gestores de contraseñas marcan como privado. Pon `clipboard_history = false` en el
 archivo de configuración para desactivarlo.
 
+## Comandos del sistema
+
+Escribe `lock`/`bloquear`, `sleep`/`suspender`, `reiniciar`, `apagar`, `cerrar sesión` o
+`vaciar papelera`. Bloquear y suspender ocurren con `Enter`. Los demás solo escriben
+`confirm reiniciar` (o similar) en el cuadro: hay que pulsar `Enter` otra vez, así que
+una tecla suelta no reinicia el PC. `ip` muestra la dirección que usa tu PC en la red y
+`Enter` la copia (no se envía nada).
+
 ## Calculadora y orden por uso
 
 Escribe una operación como `2*(3+4)` o `sqrt(16)+2` y `Enter` copia el resultado. Zas

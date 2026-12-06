@@ -7,6 +7,7 @@ mod launcher;
 mod ports;
 mod projects;
 mod scripts;
+mod system;
 mod translations;
 mod updates;
 mod usage;
@@ -26,6 +27,7 @@ pub use scripts::{
     ActionRouter, CommandProblem, CommandSet, ExecError, Limits, RunEnd, RunSink, ScriptExecutor,
     ScriptSource, StreamKind,
 };
+pub use system::SystemSource;
 pub use translations::translate;
 pub use updates::{check as check_for_update, UpdateNotice, UpdateSource};
 pub use usage::Usage;

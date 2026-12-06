@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- System commands: `lock`, `sleep`, `restart`, `shutdown`, `sign out`, `empty recycle bin` (these ask to confirm) and `ip`.
 - Web searches: `g`, `gh`, `yt`, `so`, `maps`, `wiki`, and your own keywords in `settings.toml` (`quick_links`).
 - Update notice, off by default: once a day asks GitHub for the latest release and tells you when there is a newer one. Turn it on in the settings or the tray.
 - Clipboard history: `clip` finds what you copied (memory only, off with `clipboard_history = false`).
