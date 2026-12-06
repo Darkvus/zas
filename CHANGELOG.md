@@ -4,6 +4,7 @@
 
 - Screenshot: `Ctrl+Shift+S` shows the saved file, `Ctrl+P` copies its path, `Ctrl+L` copies its WSL path; a settings button opens the Windows keyboard settings.
 - Screenshot: highlighter, pixelate, numbered steps, text and three thicknesses.
+- Projects in Windows folders (`windows_project_roots`) next to the WSL ones.
 - `code <project>`: choose VS Code in WSL (Remote WSL) or VS Code for Windows, in a new window. `Alt+Enter` on a project opens the Windows one.
 
 ## 0.5.0

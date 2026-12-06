@@ -2,7 +2,9 @@
 //! Linux too. Those that need Windows live in the `zas` crate.
 
 mod commands;
+mod folders;
 mod process;
 
 pub use commands::load_commands;
+pub use folders::{expand_env, find_git_folders};
 pub use process::StdExecutor;

@@ -53,7 +53,14 @@ y `zas (Windows)`, y elegir qué VS Code se abre. El de Windows necesita `code` 
 Escribe `port 8000` (o `puerto 8000`) para ver qué escucha en ese puerto, en Windows
 o en WSL. `Enter` abre `http://localhost:8000`; un segundo resultado detiene el
 proceso (no se ofrece cuando no se sabe de quién es). Los proyectos se buscan en
-`~/proyectos` y `~/projects`; cambia `project_roots` en el archivo de configuración.
+`~/proyectos` y `~/projects` dentro de cada distribución; cambia `project_roots` en el
+archivo de configuración.
+
+También se listan los repositorios git de carpetas de Windows, buscados en
+`%USERPROFILE%\proyectos`, `%USERPROFILE%\projects` y `%USERPROFILE%\source\repos`
+(a dos niveles); cambia `windows_project_roots` en el archivo de configuración. Se
+abren con VS Code de Windows, Windows Terminal y Claude Code, y necesitan `git` en el
+`PATH` para mostrar la rama.
 
 ## Búsqueda de archivos
 
