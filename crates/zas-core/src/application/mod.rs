@@ -10,6 +10,7 @@ mod scripts;
 mod translations;
 mod updates;
 mod usage;
+mod web;
 
 pub use apps::{AppCatalog, InstalledApp};
 pub use builtin::Builtin;
@@ -28,3 +29,4 @@ pub use scripts::{
 pub use translations::translate;
 pub use updates::{check as check_for_update, UpdateNotice, UpdateSource};
 pub use usage::Usage;
+pub use web::{default_links, QuickLink, WebSource};
