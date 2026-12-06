@@ -22,13 +22,14 @@ use tauri_plugin_autostart::MacosLauncher;
 use zas_core::application::{
     windows_projects, ActionRouter, AppCatalog, Builtin, Calculator, ClipboardHistory,
     ClipboardSource, FileSource, Launcher, PortSource, ProjectCatalog, ProjectScanner,
-    SystemSource, UpdateNotice, UpdateSource, Usage, WebSource, DEFAULT_ROOTS,
+    SystemSource, UpdateNotice, UpdateSource, Usage, WebSource, WindowSource, DEFAULT_ROOTS,
     DEFAULT_WINDOWS_ROOTS,
 };
 use zas_core::infrastructure::{find_git_folders, StdExecutor};
 
 use crate::infrastructure::apps::installed_apps;
 use crate::infrastructure::clipboard_watch;
+use crate::infrastructure::open_windows;
 use crate::infrastructure::settings::SettingsStore;
 use preferences::Preferences;
 
@@ -113,6 +114,7 @@ pub fn run() -> tauri::Result<()> {
                         Arc::new(FileSource::new(Arc::new(StdExecutor))),
                         Arc::new(WebSource::new(quick_links)),
                         Arc::new(SystemSource::default()),
+                        Arc::new(WindowSource::new(Arc::new(open_windows::Desktop))),
                         Arc::new(ClipboardSource::new(Arc::clone(&history))),
                         Arc::clone(&scripts) as _,
                         builtin,

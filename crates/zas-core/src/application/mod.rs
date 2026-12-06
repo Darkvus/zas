@@ -12,6 +12,7 @@ mod translations;
 mod updates;
 mod usage;
 mod web;
+mod windows;
 
 pub use apps::{AppCatalog, InstalledApp};
 pub use builtin::Builtin;
@@ -32,3 +33,4 @@ pub use translations::translate;
 pub use updates::{check as check_for_update, UpdateNotice, UpdateSource};
 pub use usage::Usage;
 pub use web::{default_links, QuickLink, WebSource};
+pub use windows::{OpenWindow, WindowList, WindowSource};

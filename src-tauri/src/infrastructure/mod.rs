@@ -4,5 +4,6 @@ pub mod clipboard_watch;
 pub mod editors;
 pub mod icons;
 pub mod keyboard_hook;
+pub mod open_windows;
 pub mod screen;
 pub mod settings;

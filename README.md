@@ -100,6 +100,12 @@ and sleeping happen on `Enter`. The others only type `confirm restart` (or the l
 the box: you have to press `Enter` a second time, so a stray key cannot restart the PC.
 `ip` shows the address your PC uses on the network and `Enter` copies it (nothing is sent).
 
+## Window switcher
+
+`win` lists the open windows and `win chrome` filters them by title. `Enter` brings the
+chosen one to the front, restoring it if it was minimised. Windows on other virtual
+desktops are not listed.
+
 ## Calculator and ranking
 
 Type a sum such as `2*(3+4)` or `sqrt(16)+2` and `Enter` copies the answer. Zas reads

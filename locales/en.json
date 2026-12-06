@@ -60,6 +60,7 @@
   "result.project": "Project",
   "result.script": "Command",
   "result.scriptError": "Script error",
+  "result.window": "Window",
   "run.cancelled": "{{name}} was stopped.",
   "run.failed": "{{name}} failed (exit code {{code}}).",
   "run.noOutput": "No output.",

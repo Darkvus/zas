@@ -90,6 +90,7 @@ impl ActionRunner for WindowsRunner {
             | Action::OpenProject { .. }
             | Action::StopProcess { .. }
             | Action::System(_)
+            | Action::FocusWindow { .. }
             | Action::Complete { .. } => Err("that cannot be done from here".into()),
         }
     }
