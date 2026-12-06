@@ -152,12 +152,64 @@ fn entry_of(project: &Project) -> Entry {
     );
     entry.subtitle = Some(format!("{branch} · {} · {}", project.distro, project.path));
     entry.badge = Some("⎇".into());
-    entry.alternatives = vec![open(ProjectTool::Terminal), open(ProjectTool::Claude)];
+    entry.alternatives = vec![
+        open(ProjectTool::Terminal),
+        open(ProjectTool::Claude),
+        open(ProjectTool::CodeWindows),
+    ];
+    entry
+}
+
+/// The words that ask for a project in VS Code, with the choice of WSL or Windows.
+const CODE_WORDS: [&str; 2] = ["code", "vscode"];
+
+/// The text after the keyword, when the query starts with one and something follows.
+fn code_query(query: &str) -> Option<&str> {
+    let (word, rest) = query.trim_start().split_once(char::is_whitespace)?;
+    let rest = rest.trim();
+    (!rest.is_empty() && CODE_WORDS.iter().any(|w| w.eq_ignore_ascii_case(word))).then_some(rest)
+}
+
+/// One way to open `project` in VS Code, as a result of its own.
+fn code_entry(project: &Project, tool: ProjectTool, place: &str) -> Entry {
+    let mut entry = entry_of(project);
+    entry.id = ResultId(format!("{}:{place}", entry.id.0));
+    entry.title = format!("{} ({place})", project.name());
+    entry.action = Action::OpenProject {
+        distro: project.distro.clone(),
+        path: project.path.clone(),
+        tool,
+    };
+    entry.alternatives.clear();
     entry
 }
 
 impl SearchSource for ProjectCatalog {
+    fn claims(&self, query: &str) -> bool {
+        code_query(query).is_some()
+    }
+
     fn search(&self, query: &str) -> Vec<Match> {
+        if let Some(name) = code_query(query) {
+            return self
+                .read()
+                .iter()
+                .filter_map(|project| {
+                    let score = match_score(name, project.name())?;
+                    Some(
+                        [
+                            (ProjectTool::Code, "WSL", 1),
+                            (ProjectTool::CodeWindows, "Windows", 0),
+                        ]
+                        .map(|(tool, place, bonus)| Match {
+                            entry: code_entry(project, tool, place),
+                            score: Score(score.0 + PROJECT_BONUS + bonus),
+                        }),
+                    )
+                })
+                .flatten()
+                .collect();
+        }
         self.read()
             .iter()
             .filter_map(|project| {
@@ -278,7 +330,32 @@ mod tests {
                 ..
             }
         ));
-        assert_eq!(entry.alternatives.len(), 2);
+        assert_eq!(entry.alternatives.len(), 3);
+    }
+
+    #[test]
+    fn the_code_keyword_offers_wsl_and_windows_for_each_match() {
+        let catalog = ProjectCatalog::default();
+        catalog.replace(parse_projects(
+            "Ubuntu",
+            "/home/a/zas\tmain\t0\n/home/a/api\tdev\t0\n",
+        ));
+        assert!(catalog.claims("code zas"));
+        assert!(!catalog.claims("code"));
+        assert!(!catalog.claims("codex zas"));
+        let found = catalog.search("code zas");
+        assert_eq!(found.len(), 2);
+        assert_eq!(found[0].entry.title, "zas (WSL)");
+        assert_eq!(found[1].entry.title, "zas (Windows)");
+        assert_ne!(found[0].entry.id, found[1].entry.id);
+        assert!(found[0].score > found[1].score);
+        assert!(matches!(
+            found[1].entry.action,
+            Action::OpenProject {
+                tool: ProjectTool::CodeWindows,
+                ..
+            }
+        ));
     }
 
     #[test]

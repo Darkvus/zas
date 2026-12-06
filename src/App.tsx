@@ -187,8 +187,8 @@ export function App() {
       setSelected((current) => moveSelection(current, step, ordered.length));
     } else if (event.key === "Enter" && !event.nativeEvent.isComposing) {
       const result = job ? undefined : ordered[selected];
-      // Ctrl and Shift choose what else to do with a project: the terminal, Claude Code.
-      const choice = result?.kind !== "project" ? 0 : event.ctrlKey ? 1 : event.shiftKey ? 2 : 0;
+      // Ctrl, Shift and Alt choose what else to do with a project: the terminal, Claude Code, VS Code for Windows.
+      const choice = result?.kind !== "project" ? 0 : event.ctrlKey ? 1 : event.shiftKey ? 2 : event.altKey ? 3 : 0;
       if (result) run(result, choice);
     } else if (event.key === "Tab" && !job) {
       // Completes a command, as in a terminal.

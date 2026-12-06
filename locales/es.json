@@ -36,7 +36,7 @@
   "notice.copied": "Copiado al portapapeles",
   "port.stop": "Parar {{name}}",
   "port.stopHint": "Termina el proceso que escucha en :{{port}} (PID {{pid}})",
-  "project.keys": "Intro VS Code · Ctrl+Intro terminal · Mayús+Intro Claude Code",
+  "project.keys": "Intro VS Code · Ctrl+Intro terminal · Mayús+Intro Claude Code · Alt+Intro VS Code (Windows)",
   "result.application": "Aplicación",
   "result.calculation": "Resultado · Intro lo copia",
   "result.file": "Archivo",
