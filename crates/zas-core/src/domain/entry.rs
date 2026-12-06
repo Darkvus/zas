@@ -24,6 +24,8 @@ pub enum Action {
     Complete {
         text: String,
     },
+    /// Forgets what the clipboard history holds.
+    ClearClipboardHistory,
     /// Takes a screenshot.
     Capture,
     /// Opens the settings window.
@@ -77,6 +79,8 @@ pub enum EntryKind {
     Port,
     /// A file found by Everything.
     File,
+    /// Something copied lately.
+    Clip,
     /// The answer to a sum typed in the search box.
     Calculation,
 }

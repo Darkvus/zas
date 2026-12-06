@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Clipboard history: `clip` finds what you copied (memory only, off with `clipboard_history = false`).
 - `code <project>`: choose VS Code in WSL (Remote WSL) or VS Code for Windows, in a new window. `Alt+Enter` on a project opens the Windows one.
 
 ## 0.5.0

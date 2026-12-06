@@ -64,6 +64,15 @@ su ruta. Sin Everything, Zas muestra un único resultado que abre la página de
 descarga. Las palabras que empiezan por `-` o `/` se ignoran, para que no actúen como
 opciones del cliente.
 
+## Historial del portapapeles
+
+Escribe `clip` (o `portapapeles`) para ver lo que copiaste hace poco, y `clip token` para
+filtrarlo. `Enter` vuelve a copiar el texto elegido; `clip borrar` lo olvida todo. El
+historial vive solo en memoria: no se escribe nada en disco y desaparece al cerrar
+Zas. Guarda los últimos 50 textos (de hasta 20 000 caracteres) y se salta lo que los
+gestores de contraseñas marcan como privado. Pon `clipboard_history = false` en el
+archivo de configuración para desactivarlo.
+
 ## Calculadora y orden por uso
 
 Escribe una operación como `2*(3+4)` o `sqrt(16)+2` y `Enter` copia el resultado. Zas

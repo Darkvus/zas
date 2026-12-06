@@ -19,12 +19,13 @@ use std::time::Duration;
 use tauri::{AppHandle, DeviceEventFilter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 use zas_core::application::{
-    ActionRouter, AppCatalog, Builtin, Calculator, FileSource, Launcher, PortSource,
-    ProjectCatalog, ProjectScanner, Usage, DEFAULT_ROOTS,
+    ActionRouter, AppCatalog, Builtin, Calculator, ClipboardHistory, ClipboardSource, FileSource,
+    Launcher, PortSource, ProjectCatalog, ProjectScanner, Usage, DEFAULT_ROOTS,
 };
 use zas_core::infrastructure::StdExecutor;
 
 use crate::infrastructure::apps::installed_apps;
+use crate::infrastructure::clipboard_watch;
 use crate::infrastructure::settings::SettingsStore;
 use preferences::Preferences;
 
@@ -81,6 +82,11 @@ pub fn run() -> tauri::Result<()> {
             let scripts = commands.source();
             let builtin = Arc::new(Builtin::new(commands.root().to_path_buf()));
             let usage = Arc::new(Usage::open(directory.join("usage.json")));
+            let history = Arc::new(ClipboardHistory::default());
+            if preferences.settings().clipboard_history {
+                clipboard_watch::start(Arc::clone(&history));
+            }
+            app.manage(Arc::clone(&history));
             app.manage(
                 Launcher::new(
                     vec![
@@ -89,6 +95,7 @@ pub fn run() -> tauri::Result<()> {
                         projects,
                         Arc::new(PortSource::new(Arc::new(StdExecutor))),
                         Arc::new(FileSource::new(Arc::new(StdExecutor))),
+                        Arc::new(ClipboardSource::new(Arc::clone(&history))),
                         Arc::clone(&scripts) as _,
                         builtin,
                     ],

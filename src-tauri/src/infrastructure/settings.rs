@@ -24,6 +24,8 @@ pub struct Settings {
     /// Folders of the WSL distributions searched for git projects. `~` is the
     /// user's home folder in each distribution.
     pub project_roots: Vec<String>,
+    /// Remember what is copied, in memory only, so that `clip` can find it.
+    pub clipboard_history: bool,
 }
 
 impl Default for Settings {
@@ -36,6 +38,7 @@ impl Default for Settings {
             project_roots: zas_core::application::DEFAULT_ROOTS
                 .map(String::from)
                 .into(),
+            clipboard_history: true,
         }
     }
 }
@@ -156,6 +159,7 @@ mod tests {
             editor: "notepad".into(),
             language: LanguagePreference::Fixed(Locale::Es),
             project_roots: vec!["~/code".into()],
+            clipboard_history: false,
         };
         store.save(&settings).unwrap();
         assert_eq!(store.load(), Ok(settings));
