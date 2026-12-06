@@ -9,6 +9,7 @@ mod runner;
 mod scripts;
 mod settings_window;
 mod tray;
+mod updates;
 mod view;
 mod window;
 
@@ -19,18 +20,20 @@ use std::time::Duration;
 use tauri::{AppHandle, DeviceEventFilter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 use zas_core::application::{
-    ActionRouter, AppCatalog, Builtin, Calculator, FileSource, Launcher, PortSource,
-    ProjectCatalog, ProjectScanner, Usage, WebSource, DEFAULT_ROOTS,
+    windows_projects, ActionRouter, AppCatalog, Builtin, Calculator, ClipboardHistory,
+    ClipboardSource, FileSource, Launcher, PortSource, ProjectCatalog, ProjectScanner,
+    UpdateNotice, UpdateSource, Usage, WebSource, DEFAULT_ROOTS, DEFAULT_WINDOWS_ROOTS,
 };
-use zas_core::infrastructure::StdExecutor;
+use zas_core::infrastructure::{find_git_folders, StdExecutor};
 
 use crate::infrastructure::apps::installed_apps;
+use crate::infrastructure::clipboard_watch;
 use crate::infrastructure::settings::SettingsStore;
 use preferences::Preferences;
 
 /// How often the list of applications is read again.
 const APP_SCAN_INTERVAL: Duration = Duration::from_secs(10 * 60);
-/// How often the git state of the WSL projects is read again.
+/// How often the projects and their git state is read again.
 const PROJECT_SCAN_INTERVAL: Duration = Duration::from_secs(2 * 60);
 
 pub fn run() -> tauri::Result<()> {
@@ -60,6 +63,7 @@ pub fn run() -> tauri::Result<()> {
             settings_window::set_capture_hotkey,
             settings_window::set_language,
             settings_window::set_autostart,
+            settings_window::set_check_updates,
             settings_window::open_commands_folder,
             settings_window::edit_commands,
             settings_window::set_editor,
@@ -67,8 +71,12 @@ pub fn run() -> tauri::Result<()> {
             capture::take_screenshot,
             capture::capture_show,
             capture::capture_close,
+            capture::capture_windows,
             capture::copy_image,
             capture::save_image,
+            capture::copy_text,
+            capture::reveal_image,
+            settings_window::open_keyboard_settings,
         ])
         .setup(|app| {
             let directory = app.path().config_dir()?.join("Zas");
@@ -87,6 +95,13 @@ pub fn run() -> tauri::Result<()> {
                 .map(Into::into)
                 .collect();
             let usage = Arc::new(Usage::open(directory.join("usage.json")));
+            let history = Arc::new(ClipboardHistory::default());
+            if preferences.settings().clipboard_history {
+                clipboard_watch::start(Arc::clone(&history));
+            }
+            app.manage(Arc::clone(&history));
+            let notice = Arc::new(UpdateNotice::default());
+            app.manage(updates::start(app.handle(), Arc::clone(&notice)));
             app.manage(
                 Launcher::new(
                     vec![
@@ -96,8 +111,10 @@ pub fn run() -> tauri::Result<()> {
                         Arc::new(PortSource::new(Arc::new(StdExecutor))),
                         Arc::new(FileSource::new(Arc::new(StdExecutor))),
                         Arc::new(WebSource::new(quick_links)),
+                        Arc::new(ClipboardSource::new(Arc::clone(&history))),
                         Arc::clone(&scripts) as _,
                         builtin,
+                        Arc::new(UpdateSource::new(notice)),
                     ],
                     Box::new(ActionRouter::new(
                         scripts,
@@ -115,6 +132,10 @@ pub fn run() -> tauri::Result<()> {
             ));
             capture::register(app.handle());
             app.manage(preferences);
+            // The settings exist now: the first check, if the user turned it on.
+            if let Some(checker) = app.try_state::<updates::Checker>() {
+                checker.check_now();
+            }
             app.manage(hotkey);
             tray::create(app)?;
             Ok(())
@@ -172,20 +193,30 @@ fn scan_apps_in_background(catalog: Arc<AppCatalog>) {
     });
 }
 
-/// Reads the projects of every WSL distribution now and then. The roots are read
-/// from the settings each time, so a change applies without a restart. Where WSL
-/// is not installed the list stays empty.
+/// Reads the projects of Windows and of every WSL distribution now and then. The
+/// roots are read from the settings each time, so a change applies without a
+/// restart. Where WSL is not installed only the Windows projects are listed.
 fn scan_projects_in_background(catalog: Arc<ProjectCatalog>, app: AppHandle) {
     thread::spawn(move || loop {
-        let roots = app
+        let settings = app
             .try_state::<Preferences>()
-            .map(|preferences| preferences.settings().project_roots)
-            // Until the settings are loaded, which only takes a moment.
-            .unwrap_or_else(|| DEFAULT_ROOTS.map(String::from).into());
+            .map(|preferences| preferences.settings());
+        // Until the settings are loaded, which only takes a moment.
+        let (roots, windows_roots) = settings.map_or_else(
+            || {
+                (
+                    DEFAULT_ROOTS.map(String::from).into(),
+                    DEFAULT_WINDOWS_ROOTS.map(String::from).into(),
+                )
+            },
+            |s| (s.project_roots, s.windows_project_roots),
+        );
+        let mut found = windows_projects(&StdExecutor, &find_git_folders(&windows_roots));
         match ProjectScanner::new(&StdExecutor).scan_all(&roots) {
-            Ok(found) => catalog.replace(found),
+            Ok(wsl) => found.extend(wsl),
             Err(error) => eprintln!("Cannot look for WSL projects: {error:?}"),
         }
+        catalog.replace(found);
         thread::sleep(PROJECT_SCAN_INTERVAL);
     });
 }
