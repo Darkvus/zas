@@ -32,6 +32,8 @@ const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
 pub struct Capture {
     shortcut: Mutex<Option<Shortcut>>,
     frame: Mutex<Option<Frame>>,
+    /// The windows under the picture, relative to its corner, top first.
+    windows: Mutex<Vec<screen::Placed>>,
     /// A screenshot is under way: another one waits for it to end.
     busy: AtomicBool,
 }
@@ -45,6 +47,7 @@ impl Capture {
         Self {
             shortcut: Mutex::new(parsed),
             frame: Mutex::new(None),
+            windows: Mutex::new(Vec::new()),
             busy: AtomicBool::new(false),
         }
     }
@@ -120,6 +123,12 @@ pub fn register(app: &AppHandle) {
 
 /// Takes the picture and opens the window. Does nothing while one is open.
 pub fn start(app: &AppHandle) {
+    start_after(app, 0);
+}
+
+/// The same, after waiting `seconds`: time to open a menu that closes when Zas does
+/// anything. The launcher is out of the way during the wait.
+pub fn start_after(app: &AppHandle, seconds: u32) {
     let Some(capture) = app.try_state::<Capture>() else {
         return;
     };
@@ -129,6 +138,12 @@ pub fn start(app: &AppHandle) {
     let app = app.clone();
     // Opening a window from the main thread can deadlock on Windows.
     thread::spawn(move || {
+        if seconds > 0 {
+            if window::is_open(&app) {
+                window::hide(&app);
+            }
+            thread::sleep(Duration::from_secs(u64::from(seconds)));
+        }
         if let Err(reason) = grab_and_open(&app) {
             eprintln!("Cannot take a screenshot: {reason}");
             finish(&app);
@@ -154,7 +169,24 @@ fn grab_and_open(app: &AppHandle) -> Result<(), String> {
     };
     let (origin, size) = (*monitor.position(), *monitor.size());
     let frame = screen::capture(origin.x, origin.y, size.width, size.height)?;
-    *app.state::<Capture>().frame() = Some(frame);
+    let windows = screen::visible_windows()
+        .into_iter()
+        .filter_map(|w| {
+            // Relative to the picture, and cut to it.
+            let (left, top) = ((w.x - origin.x).max(0), (w.y - origin.y).max(0));
+            let right = (w.x - origin.x + w.width).min(i32::try_from(size.width).ok()?);
+            let bottom = (w.y - origin.y + w.height).min(i32::try_from(size.height).ok()?);
+            (right - left > 8 && bottom - top > 8).then_some(screen::Placed {
+                x: left,
+                y: top,
+                width: right - left,
+                height: bottom - top,
+            })
+        })
+        .collect();
+    let state = app.state::<Capture>();
+    *state.frame() = Some(frame);
+    *state.windows.lock().unwrap_or_else(PoisonError::into_inner) = windows;
 
     let overlay = overlay(app).map_err(|error| error.to_string())?;
     overlay
@@ -205,6 +237,36 @@ pub fn take_screenshot(capture: State<'_, Capture>) -> Result<Response, MessageV
     bytes.extend(frame.height.to_le_bytes());
     bytes.extend(frame.rgba);
     Ok(Response::new(bytes))
+}
+
+/// Where the windows were in the picture: `[x, y, width, height]` each, top first.
+#[tauri::command]
+pub fn capture_windows(capture: State<'_, Capture>) -> Vec<[i32; 4]> {
+    capture
+        .windows
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .iter()
+        .map(|w| [w.x, w.y, w.width, w.height])
+        .collect()
+}
+
+/// Copies a picture of every screen to the clipboard. There is no window to edit
+/// it: screens have different scales, so one canvas would not fit them all.
+pub fn capture_all(app: &AppHandle) {
+    let app = app.clone();
+    thread::spawn(move || {
+        if window::is_open(&app) {
+            window::hide(&app);
+            thread::sleep(LAUNCHER_FADE);
+        }
+        let (x, y, width, height) = screen::virtual_screen();
+        let result = screen::capture(x, y, width, height)
+            .and_then(|frame| clipboard::copy_image(frame.width, frame.height, &frame.rgba));
+        if let Err(reason) = result {
+            eprintln!("Cannot capture all screens: {reason}");
+        }
+    });
 }
 
 /// The window has drawn the picture: only now is it shown.

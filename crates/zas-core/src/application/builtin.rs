@@ -39,6 +39,31 @@ const CAPTURE: Item = Item {
     ],
 };
 
+const CAPTURE_ALL: Item = Item {
+    id: "builtin:captureAll",
+    title: "builtin.captureAll",
+    hint: "builtin.captureAllHint",
+    badge: "▣",
+    words: &[
+        "all screens",
+        "every screen",
+        "full screen",
+        "todas las pantallas",
+        "pantalla completa",
+    ],
+};
+
+const CAPTURE_DELAY: Item = Item {
+    id: "builtin:captureDelay",
+    title: "builtin.captureDelay",
+    hint: "builtin.captureDelayHint",
+    badge: "⏱",
+    words: &["delay", "timer", "retardo", "temporizador", "retrasada"],
+};
+
+/// How long the delayed screenshot waits.
+const DELAY_SECONDS: u32 = 5;
+
 const COMMANDS_FOLDER: Item = Item {
     id: "builtin:commands",
     title: "builtin.commandsFolder",
@@ -93,6 +118,13 @@ impl SearchSource for Builtin {
     fn search(&self, query: &str) -> Vec<Match> {
         let wanted = [
             (&CAPTURE, Action::Capture),
+            (&CAPTURE_ALL, Action::CaptureAll),
+            (
+                &CAPTURE_DELAY,
+                Action::CaptureAfter {
+                    seconds: DELAY_SECONDS,
+                },
+            ),
             (&SETTINGS, Action::Settings),
             (
                 &COMMANDS_FOLDER,
@@ -140,16 +172,30 @@ mod tests {
 
     #[test]
     fn lists_what_zas_can_do_when_nothing_is_typed() {
-        let all = ["builtin:capture", "builtin:settings", "builtin:commands"];
+        let all = [
+            "builtin:capture",
+            "builtin:captureAll",
+            "builtin:captureDelay",
+            "builtin:settings",
+            "builtin:commands",
+        ];
         assert_eq!(ids(""), all);
         assert_eq!(ids("   "), all);
     }
 
     #[test]
     fn is_found_by_words_in_either_language() {
-        for query in ["capt", "screens", "captura", "panta", "recor"] {
-            assert_eq!(ids(query), ["builtin:capture"], "{query}");
+        for query in ["capt", "screens", "captura", "recor"] {
+            assert_eq!(
+                ids(query).first().map(String::as_str),
+                Some("builtin:capture"),
+                "{query}"
+            );
         }
+        assert_eq!(ids("all screens"), ["builtin:captureAll"]);
+        assert_eq!(ids("todas las panta"), ["builtin:captureAll"]);
+        assert_eq!(ids("timer"), ["builtin:captureDelay"]);
+        assert_eq!(ids("retardo"), ["builtin:captureDelay"]);
         for query in ["settin", "ajust", "prefer", "configur"] {
             assert_eq!(ids(query), ["builtin:settings"], "{query}");
         }
@@ -164,7 +210,7 @@ mod tests {
         let found = builtin().search("");
         assert_eq!(found[0].entry.action, Action::Capture);
         assert_eq!(
-            found[2].entry.action,
+            found[4].entry.action,
             Action::OpenPath {
                 path: "C:\\Zas\\commands".into()
             }

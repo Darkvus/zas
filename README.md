@@ -161,6 +161,11 @@ want, annotate it if you like (pen, line, arrow, rectangle, highlighter, pixelat
 hide a token or an email, numbered steps, text; three thicknesses), then `Enter` copies it and `Ctrl+S` saves a PNG in
 `Pictures\Zas`. `Esc` cancels. Nothing is uploaded.
 
+Click a window instead of dragging to select exactly that window, and press `R` to
+repeat the last area. Type `timer` in the launcher (or use the tray menu) to capture
+after 5 seconds, which catches menus and tooltips, and `all screens` to copy a picture
+of every screen to the clipboard.
+
 More ways to save: `Ctrl+Shift+S` also shows the file in Explorer, `Ctrl+P` copies its
 path, and `Ctrl+L` copies the path as WSL sees it (`/mnt/c/Users/...`), ready to paste
 into a Linux terminal or into Claude Code. The settings window has a button that opens

@@ -26,6 +26,12 @@ pub enum Action {
     },
     /// Takes a screenshot.
     Capture,
+    /// Takes a screenshot after a pause, to catch menus and tooltips.
+    CaptureAfter {
+        seconds: u32,
+    },
+    /// Copies a picture of every screen to the clipboard.
+    CaptureAll,
     /// Opens the settings window.
     Settings,
     /// Opens a project of a WSL distribution with a tool.

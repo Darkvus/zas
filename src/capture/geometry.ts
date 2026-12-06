@@ -105,3 +105,13 @@ export function arrowHead(from: Point, to: Point, length: number): [Point, Point
   });
   return [wing(spread), wing(-spread)];
 }
+
+/** The first rectangle that holds the point: with windows listed from the top, the one in view. */
+export function rectAt(rects: Rect[], point: Point): Rect | null {
+  return rects.find((r) => contains(r, point)) ?? null;
+}
+
+/** Whether a rectangle seen on a picture of another size still lies inside this one. */
+export function fitsIn(rect: Rect, size: Size): boolean {
+  return rect.w >= 1 && rect.h >= 1 && rect.x >= 0 && rect.y >= 0 && rect.x + rect.w <= size.w && rect.y + rect.h <= size.h;
+}

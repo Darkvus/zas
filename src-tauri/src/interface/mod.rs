@@ -67,6 +67,7 @@ pub fn run() -> tauri::Result<()> {
             capture::take_screenshot,
             capture::capture_show,
             capture::capture_close,
+            capture::capture_windows,
             capture::copy_image,
             capture::save_image,
             capture::copy_text,
