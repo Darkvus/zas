@@ -80,6 +80,13 @@ url = "https://docs.rs/{}"
 `{}` is replaced by what you typed, encoded for a URL. Only `http` and `https`
 addresses with exactly one `{}` are accepted. A keyword alone (`g`) still searches apps.
 
+## System commands
+
+Type `lock`, `sleep`, `restart`, `shutdown`, `sign out` or `empty recycle bin`. Locking
+and sleeping happen on `Enter`. The others only type `confirm restart` (or the like) in
+the box: you have to press `Enter` a second time, so a stray key cannot restart the PC.
+`ip` shows the address your PC uses on the network and `Enter` copies it (nothing is sent).
+
 ## Calculator and ranking
 
 Type a sum such as `2*(3+4)` or `sqrt(16)+2` and `Enter` copies the answer. Zas reads

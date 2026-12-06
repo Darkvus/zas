@@ -6,6 +6,7 @@ mod launcher;
 mod ports;
 mod projects;
 mod scripts;
+mod system;
 mod translations;
 mod usage;
 mod web;
@@ -21,6 +22,7 @@ pub use scripts::{
     ActionRouter, CommandProblem, CommandSet, ExecError, Limits, RunEnd, RunSink, ScriptExecutor,
     ScriptSource, StreamKind,
 };
+pub use system::SystemSource;
 pub use translations::translate;
 pub use usage::Usage;
 pub use web::{default_links, QuickLink, WebSource};

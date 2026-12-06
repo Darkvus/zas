@@ -20,7 +20,7 @@ use tauri::{AppHandle, DeviceEventFilter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 use zas_core::application::{
     ActionRouter, AppCatalog, Builtin, Calculator, FileSource, Launcher, PortSource,
-    ProjectCatalog, ProjectScanner, Usage, WebSource, DEFAULT_ROOTS,
+    ProjectCatalog, ProjectScanner, SystemSource, Usage, WebSource, DEFAULT_ROOTS,
 };
 use zas_core::infrastructure::StdExecutor;
 
@@ -96,6 +96,7 @@ pub fn run() -> tauri::Result<()> {
                         Arc::new(PortSource::new(Arc::new(StdExecutor))),
                         Arc::new(FileSource::new(Arc::new(StdExecutor))),
                         Arc::new(WebSource::new(quick_links)),
+                        Arc::new(SystemSource::default()),
                         Arc::clone(&scripts) as _,
                         builtin,
                     ],
