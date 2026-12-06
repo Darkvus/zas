@@ -157,7 +157,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). To add or improve a language, see
 ## Screenshot
 
 Press `PrintScreen` (or *Take a screenshot* in the tray menu), drag over the area you
-want, draw on it if you like, then `Enter` copies it and `Ctrl+S` saves a PNG in
+want, annotate it if you like (pen, line, arrow, rectangle, highlighter, pixelate to
+hide a token or an email, numbered steps, text; three thicknesses), then `Enter` copies it and `Ctrl+S` saves a PNG in
 `Pictures\Zas`. `Esc` cancels. Nothing is uploaded.
 
 Windows 11 gives `PrintScreen` to the Snipping Tool by default. Turn that off in

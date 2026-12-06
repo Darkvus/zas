@@ -8,8 +8,8 @@ import {
   useState,
 } from "react";
 import { api } from "../api";
-import { type Locale, type Message, t, toMessage } from "../i18n";
-import { drawShape, isVisible, type Shape, type Tool } from "./draw";
+import { type Key, type Locale, type Message, t, toMessage } from "../i18n";
+import { drawShape, isVisible, POINT_TOOLS, type Shape, type Tool } from "./draw";
 import {
   type Handle,
   type Point,
@@ -26,26 +26,36 @@ import {
 } from "./geometry";
 import {
   ArrowIcon,
+  BlurIcon,
   CloseIcon,
   CopyIcon,
   LineIcon,
+  MarkIcon,
   PenIcon,
   RectIcon,
   SaveIcon,
+  StepIcon,
+  TextIcon,
   UndoIcon,
+  WeightIcon,
 } from "./icons";
 
 const COLORS = ["#e5322d", "#f5c211", "#2ec27e", "#3584e4", "#1b1b1f", "#ffffff"];
-const TOOLS: { tool: Tool; icon: () => React.JSX.Element; label: "capture.pen" | "capture.line" | "capture.arrow" | "capture.rect" }[] = [
+const TOOLS: { tool: Tool; icon: () => React.JSX.Element; label: Key }[] = [
   { tool: "pen", icon: PenIcon, label: "capture.pen" },
   { tool: "line", icon: LineIcon, label: "capture.line" },
   { tool: "arrow", icon: ArrowIcon, label: "capture.arrow" },
   { tool: "rect", icon: RectIcon, label: "capture.rect" },
+  { tool: "mark", icon: MarkIcon, label: "capture.mark" },
+  { tool: "blur", icon: BlurIcon, label: "capture.blur" },
+  { tool: "step", icon: StepIcon, label: "capture.step" },
+  { tool: "text", icon: TextIcon, label: "capture.text" },
 ];
+/** Stroke widths in screen pixels: thin, medium, thick. Text and steps grow with them. */
+const WEIGHTS = [2, 3, 5];
 /** Sizes in screen pixels as the user sees them. */
 const HANDLE = 5;
 const REACH = 10;
-const STROKE = 3;
 const MIN_SELECTION = 4;
 const SAVED_NOTICE_MS = 1200;
 
@@ -81,6 +91,9 @@ export function Capture() {
   const [draft, setDraft] = useState<Shape | null>(null);
   const [tool, setTool] = useState<Tool | null>(null);
   const [color, setColor] = useState(COLORS[0] ?? "#e5322d");
+  const [weight, setWeight] = useState(1);
+  /** A text being typed: where it goes, in picture pixels. */
+  const [typing, setTyping] = useState<{ at: Point; value: string } | null>(null);
   const [locale, setLocale] = useState<Locale>("en");
   const [notice, setNotice] = useState<string | null>(null);
   /** The bar waits while the selection is being dragged. */
@@ -99,6 +112,7 @@ export function Capture() {
     setShapes([]);
     setDraft(null);
     setTool(null);
+    setTyping(null);
     setNotice(null);
     api.captureClose().catch((reason) => console.error(reason));
   }, []);
@@ -174,7 +188,7 @@ export function Capture() {
     ctx.beginPath();
     ctx.rect(selection.x, selection.y, selection.w, selection.h);
     ctx.clip();
-    for (const shape of draft ? [...shapes, draft] : shapes) drawShape(ctx, shape);
+    for (const shape of draft ? [...shapes, draft] : shapes) drawShape(ctx, shape, picture);
     ctx.restore();
 
     ctx.strokeStyle = "#ffffff";
@@ -202,7 +216,7 @@ export function Capture() {
     if (!ctx) return null;
     ctx.drawImage(picture, x, y, w, h, 0, 0, w, h);
     ctx.translate(-x, -y);
-    for (const shape of shapes) drawShape(ctx, shape);
+    for (const shape of shapes) drawShape(ctx, shape, picture);
     return out;
   };
 
@@ -237,8 +251,25 @@ export function Capture() {
 
   const undo = () => setShapes((current) => current.slice(0, -1));
 
+  const commitText = () => {
+    if (typing && selection) {
+      const text = typing.value;
+      const shape: Shape = {
+        tool: "text",
+        color,
+        width: (WEIGHTS[weight] ?? 3) * scale,
+        points: [typing.at],
+        text,
+      };
+      if (isVisible(shape)) setShapes((list) => [...list, shape]);
+    }
+    setTyping(null);
+  };
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // A text being typed keeps its keys, apart from Escape which abandons it.
+      if (typing) return;
       const control = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
       if (event.key === "Escape") close();
@@ -281,7 +312,14 @@ export function Capture() {
     } else if (selection && contains(selection, point)) {
       if (tool) {
         drag.current = { kind: "draw" };
-        setDraft({ tool, color, width: STROKE * scale, points: [point] });
+        const steps = shapes.filter((shape) => shape.tool === "step").length;
+        setDraft({
+          tool,
+          color,
+          width: (WEIGHTS[weight] ?? 3) * scale,
+          points: [point],
+          step: steps + 1,
+        });
       } else {
         drag.current = { kind: "move", start: selection, from: point };
       }
@@ -324,7 +362,11 @@ export function Capture() {
           setDraft((shape) =>
             shape && {
               ...shape,
-              points: shape.tool === "pen" ? [...shape.points, next] : [shape.points[0] ?? next, next],
+              points: POINT_TOOLS.includes(shape.tool)
+                ? shape.points
+                : shape.tool === "pen"
+                  ? [...shape.points, next]
+                  : [shape.points[0] ?? next, next],
             },
           );
         }
@@ -340,7 +382,12 @@ export function Capture() {
       setSelection(null);
     }
     if (current?.kind === "draw" && draft) {
-      if (isVisible(draft)) setShapes((list) => [...list, draft]);
+      if (draft.tool === "text") {
+        // The words come from a box where the click was.
+        setTyping({ at: draft.points[0] ?? { x: 0, y: 0 }, value: "" });
+      } else if (isVisible(draft)) {
+        setShapes((list) => [...list, draft]);
+      }
       setDraft(null);
     }
   };
@@ -389,6 +436,16 @@ export function Capture() {
               <ToolIcon />
             </button>
           ))}
+          <button
+            type="button"
+            className="weight"
+            title={t(locale, "capture.weight")}
+            aria-label={t(locale, "capture.weight")}
+            onClick={() => setWeight((current) => (current + 1) % WEIGHTS.length)}
+          >
+            <WeightIcon />
+            <span className="weight-dots">{"•".repeat(weight + 1)}</span>
+          </button>
           <span className="swatches" role="group" aria-label={t(locale, "capture.color")}>
             {COLORS.map((swatch) => (
               <button
@@ -416,6 +473,33 @@ export function Capture() {
             <CloseIcon />
           </button>
         </div>
+      )}
+      {typing && area && (
+        <textarea
+          className="capture-text"
+          autoFocus
+          rows={1}
+          value={typing.value}
+          style={{
+            left: typing.at.x / scale,
+            top: typing.at.y / scale,
+            color,
+            fontSize: ((WEIGHTS[weight] ?? 3) * 6),
+          }}
+          aria-label={t(locale, "capture.text")}
+          onChange={(event) => setTyping({ ...typing, value: event.target.value })}
+          onBlur={commitText}
+          onKeyDown={(event) => {
+            event.stopPropagation();
+            if (event.key === "Enter" && !event.shiftKey) {
+              event.preventDefault();
+              commitText();
+            } else if (event.key === "Escape") {
+              event.preventDefault();
+              setTyping(null);
+            }
+          }}
+        />
       )}
       {notice && (
         <p className="capture-notice" role="alert">
