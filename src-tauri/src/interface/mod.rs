@@ -22,7 +22,7 @@ use tauri_plugin_autostart::MacosLauncher;
 use zas_core::application::{
     windows_projects, ActionRouter, AppCatalog, Builtin, Calculator, ClipboardHistory,
     ClipboardSource, FileSource, Launcher, PortSource, ProjectCatalog, ProjectScanner,
-    UpdateNotice, UpdateSource, Usage, DEFAULT_ROOTS, DEFAULT_WINDOWS_ROOTS,
+    UpdateNotice, UpdateSource, Usage, WebSource, DEFAULT_ROOTS, DEFAULT_WINDOWS_ROOTS,
 };
 use zas_core::infrastructure::{find_git_folders, StdExecutor};
 
@@ -88,6 +88,12 @@ pub fn run() -> tauri::Result<()> {
             let commands = scripts::Commands::load(&directory, app.handle());
             let scripts = commands.source();
             let builtin = Arc::new(Builtin::new(commands.root().to_path_buf()));
+            let quick_links: Vec<_> = preferences
+                .settings()
+                .quick_links
+                .into_iter()
+                .map(Into::into)
+                .collect();
             let usage = Arc::new(Usage::open(directory.join("usage.json")));
             let history = Arc::new(ClipboardHistory::default());
             if preferences.settings().clipboard_history {
@@ -104,6 +110,7 @@ pub fn run() -> tauri::Result<()> {
                         projects,
                         Arc::new(PortSource::new(Arc::new(StdExecutor))),
                         Arc::new(FileSource::new(Arc::new(StdExecutor))),
+                        Arc::new(WebSource::new(quick_links)),
                         Arc::new(ClipboardSource::new(Arc::clone(&history))),
                         Arc::clone(&scripts) as _,
                         builtin,
