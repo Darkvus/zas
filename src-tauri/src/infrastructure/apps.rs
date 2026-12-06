@@ -84,6 +84,8 @@ impl ActionRunner for WindowsRunner {
             Action::RunScript { .. }
             | Action::Capture
             | Action::ClearClipboardHistory
+            | Action::CaptureAfter { .. }
+            | Action::CaptureAll
             | Action::Settings
             | Action::OpenProject { .. }
             | Action::StopProcess { .. }

@@ -19,10 +19,11 @@ use std::time::Duration;
 use tauri::{AppHandle, DeviceEventFilter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 use zas_core::application::{
-    ActionRouter, AppCatalog, Builtin, Calculator, ClipboardHistory, ClipboardSource, FileSource,
-    Launcher, PortSource, ProjectCatalog, ProjectScanner, Usage, DEFAULT_ROOTS,
+    windows_projects, ActionRouter, AppCatalog, Builtin, Calculator, ClipboardHistory,
+    ClipboardSource, FileSource, Launcher, PortSource, ProjectCatalog, ProjectScanner, Usage,
+    DEFAULT_ROOTS, DEFAULT_WINDOWS_ROOTS,
 };
-use zas_core::infrastructure::StdExecutor;
+use zas_core::infrastructure::{find_git_folders, StdExecutor};
 
 use crate::infrastructure::apps::installed_apps;
 use crate::infrastructure::clipboard_watch;
@@ -31,7 +32,7 @@ use preferences::Preferences;
 
 /// How often the list of applications is read again.
 const APP_SCAN_INTERVAL: Duration = Duration::from_secs(10 * 60);
-/// How often the git state of the WSL projects is read again.
+/// How often the projects and their git state is read again.
 const PROJECT_SCAN_INTERVAL: Duration = Duration::from_secs(2 * 60);
 
 pub fn run() -> tauri::Result<()> {
@@ -68,8 +69,12 @@ pub fn run() -> tauri::Result<()> {
             capture::take_screenshot,
             capture::capture_show,
             capture::capture_close,
+            capture::capture_windows,
             capture::copy_image,
             capture::save_image,
+            capture::copy_text,
+            capture::reveal_image,
+            settings_window::open_keyboard_settings,
         ])
         .setup(|app| {
             let directory = app.path().config_dir()?.join("Zas");
@@ -172,20 +177,30 @@ fn scan_apps_in_background(catalog: Arc<AppCatalog>) {
     });
 }
 
-/// Reads the projects of every WSL distribution now and then. The roots are read
-/// from the settings each time, so a change applies without a restart. Where WSL
-/// is not installed the list stays empty.
+/// Reads the projects of Windows and of every WSL distribution now and then. The
+/// roots are read from the settings each time, so a change applies without a
+/// restart. Where WSL is not installed only the Windows projects are listed.
 fn scan_projects_in_background(catalog: Arc<ProjectCatalog>, app: AppHandle) {
     thread::spawn(move || loop {
-        let roots = app
+        let settings = app
             .try_state::<Preferences>()
-            .map(|preferences| preferences.settings().project_roots)
-            // Until the settings are loaded, which only takes a moment.
-            .unwrap_or_else(|| DEFAULT_ROOTS.map(String::from).into());
+            .map(|preferences| preferences.settings());
+        // Until the settings are loaded, which only takes a moment.
+        let (roots, windows_roots) = settings.map_or_else(
+            || {
+                (
+                    DEFAULT_ROOTS.map(String::from).into(),
+                    DEFAULT_WINDOWS_ROOTS.map(String::from).into(),
+                )
+            },
+            |s| (s.project_roots, s.windows_project_roots),
+        );
+        let mut found = windows_projects(&StdExecutor, &find_git_folders(&windows_roots));
         match ProjectScanner::new(&StdExecutor).scan_all(&roots) {
-            Ok(found) => catalog.replace(found),
+            Ok(wsl) => found.extend(wsl),
             Err(error) => eprintln!("Cannot look for WSL projects: {error:?}"),
         }
+        catalog.replace(found);
         thread::sleep(PROJECT_SCAN_INTERVAL);
     });
 }

@@ -39,12 +39,20 @@ impl ActionRunner for AppRunner {
                 }
                 Ok(())
             }
+            Action::CaptureAfter { seconds } => {
+                capture::start_after(&self.app, *seconds);
+                Ok(())
+            }
+            Action::CaptureAll => {
+                capture::capture_all(&self.app);
+                Ok(())
+            }
             Action::Settings => {
                 settings_window::open(&self.app);
                 Ok(())
             }
-            Action::OpenProject { distro, path, tool } => {
-                let spec = launch_spec(distro, path, *tool)?;
+            Action::OpenProject { origin, path, tool } => {
+                let spec = launch_spec(origin, path, *tool)?;
                 StdExecutor.start(&spec)
             }
             Action::StopProcess { origin, pid } => {
