@@ -5,6 +5,10 @@
 A keyboard launcher for Windows developers who work with WSL. *¡Zas!* is the
 Spanish for something happening in a flash.
 
+![Zas: apps, a sum, WSL projects, ports and files from one box](docs/demo.gif)
+
+The demo is rendered from the real interface with made-up data.
+
 ## Install
 
 Download `zas-v0.5.0-windows-x64.exe` from the
