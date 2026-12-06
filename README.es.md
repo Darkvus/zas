@@ -111,7 +111,9 @@ te conviene, elige otro en el archivo de configuración.
 ## Captura de pantalla
 
 Pulsa `PrintScreen` (o *Hacer una captura* en el menú de la bandeja), arrastra sobre
-la zona que quieras, dibuja encima si te apetece y `Enter` la copia, o `Ctrl+S` guarda
+la zona que quieras, anótala si quieres (lápiz, línea, flecha, rectángulo,
+resaltador, pixelar para ocultar un token o un correo, pasos numerados, texto; tres
+grosores) y `Enter` la copia, o `Ctrl+S` guarda
 un PNG en `Imágenes\Zas`. `Esc` cancela. No se sube nada.
 
 Windows 11 da `PrintScreen` al Recortes de forma predeterminada. Desactívalo en
