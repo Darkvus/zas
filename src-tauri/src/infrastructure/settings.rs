@@ -162,6 +162,7 @@ mod tests {
             editor: "notepad".into(),
             language: LanguagePreference::Fixed(Locale::Es),
             project_roots: vec!["~/code".into()],
+            windows_project_roots: vec!["%USERPROFILE%\\code".into()],
         };
         store.save(&settings).unwrap();
         assert_eq!(store.load(), Ok(settings));
