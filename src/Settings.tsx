@@ -125,6 +125,9 @@ export function Settings() {
           onPick={(shortcut) => change(api.setCaptureHotkey(shortcut))}
         />
         <p className="help">{t(locale, "settings.captureHelp")}</p>
+        <button type="button" onClick={() => api.openKeyboardSettings().catch(() => undefined)}>
+          {t(locale, "settings.captureWindows")}
+        </button>
       </div>
 
       <div className="field">

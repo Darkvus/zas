@@ -58,3 +58,29 @@ export const CloseIcon = () => (
     <path d="M6 6l12 12M18 6L6 18" />
   </Icon>
 );
+export const MarkIcon = () => (
+  <Icon>
+    <rect x="4" y="9" width="16" height="7" rx="1" fill="currentColor" fillOpacity="0.35" />
+  </Icon>
+);
+export const BlurIcon = () => (
+  <Icon>
+    <path d="M4 4h5v5H4zM9 9h5v5H9zM14 4h5v5h-5zM4 14h5v5H4zM14 14h5v5h-5z" />
+  </Icon>
+);
+export const StepIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="8" />
+    <path d="M10.5 10l1.5-1.2V16" />
+  </Icon>
+);
+export const TextIcon = () => (
+  <Icon>
+    <path d="M6 7V5h12v2M12 5v14M9 19h6" />
+  </Icon>
+);
+export const WeightIcon = () => (
+  <Icon>
+    <path d="M4 7h16M4 12h16M4 18h16" strokeWidth="1" />
+  </Icon>
+);

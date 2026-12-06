@@ -21,6 +21,8 @@ const OPEN: &str = "open";
 const SETTINGS: &str = "settings";
 const COMMANDS: &str = "commands";
 const CAPTURE: &str = "capture";
+const CAPTURE_DELAY: &str = "capture-delay";
+const CAPTURE_ALL: &str = "capture-all";
 const AUTOSTART: &str = "autostart";
 const CHECK_UPDATES: &str = "check-updates";
 const QUIT: &str = "quit";
@@ -37,6 +39,8 @@ pub fn create(app: &App) -> tauri::Result<()> {
             SETTINGS => settings_window::open(app),
             COMMANDS => open_commands(app),
             CAPTURE => capture::start(app),
+            CAPTURE_DELAY => capture::start_after(app, 5),
+            CAPTURE_ALL => capture::capture_all(app),
             AUTOSTART => toggle_autostart(app),
             CHECK_UPDATES => {
                 let wanted = !app.state::<Preferences>().settings().check_updates;
@@ -112,6 +116,8 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         &[
             &item(OPEN, "tray.open")?,
             &item(CAPTURE, "tray.capture")?,
+            &item(CAPTURE_DELAY, "tray.captureDelay")?,
+            &item(CAPTURE_ALL, "tray.captureAll")?,
             &item(SETTINGS, "tray.settings")?,
             &item(COMMANDS, "tray.commands")?,
             &languages,

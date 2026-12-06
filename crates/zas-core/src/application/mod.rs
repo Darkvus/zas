@@ -1,6 +1,7 @@
 mod apps;
 mod builtin;
 mod calculator;
+mod clipboard_history;
 mod files;
 mod launcher;
 mod ports;
@@ -13,10 +14,13 @@ mod usage;
 pub use apps::{AppCatalog, InstalledApp};
 pub use builtin::Builtin;
 pub use calculator::Calculator;
+pub use clipboard_history::{ClipboardHistory, ClipboardSource};
 pub use files::FileSource;
 pub use launcher::{ActionRunner, Launcher, Match, Ran, RunError, SearchSource};
 pub use ports::PortSource;
-pub use projects::{ProjectCatalog, ProjectScanner, DEFAULT_ROOTS};
+pub use projects::{
+    windows_projects, ProjectCatalog, ProjectScanner, DEFAULT_ROOTS, DEFAULT_WINDOWS_ROOTS,
+};
 pub use scripts::{
     ActionRouter, CommandProblem, CommandSet, ExecError, Limits, RunEnd, RunSink, ScriptExecutor,
     ScriptSource, StreamKind,

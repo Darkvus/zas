@@ -49,6 +49,7 @@ pub fn kind_name(kind: EntryKind) -> &'static str {
         EntryKind::Project => "project",
         EntryKind::Port => "port",
         EntryKind::File => "file",
+        EntryKind::Clip => "clip",
         EntryKind::Calculation => "calculation",
     }
 }

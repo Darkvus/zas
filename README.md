@@ -52,8 +52,14 @@ that `cmd` reads as syntax (`& | ^ % " < > ! ( )`).
 
 Type `port 8000` to see what listens on it, in Windows or in WSL. `Enter` opens
 `http://localhost:8000`; a second result stops the process (it is never offered when
-the owner is unknown). Projects are searched under `~/proyectos` and `~/projects`;
-change `project_roots` in the settings file.
+the owner is unknown). Projects are searched under `~/proyectos` and `~/projects`
+inside each distribution; change `project_roots` in the settings file.
+
+Git repositories in Windows folders are listed too, searched under
+`%USERPROFILE%\proyectos`, `%USERPROFILE%\projects` and `%USERPROFILE%\source\repos`
+(two levels deep); change `windows_project_roots` in the settings file. They open
+with VS Code for Windows, Windows Terminal and Claude Code, and need `git` on the
+`PATH` for their branch.
 
 ## File search
 
@@ -62,6 +68,14 @@ Type `file report` to find files with [Everything](https://www.voidtools.com/) (
 alternative action copies its path. Without Everything, Zas shows a single result that
 opens the download page. Words that start with `-` or `/` are ignored, so they cannot
 act as switches of the client.
+
+## Clipboard history
+
+Type `clip` to see what you copied lately, `clip token` to filter it. `Enter` copies the
+chosen text again; `clip clear` forgets everything. The history lives in memory only:
+nothing is written to disk and it is gone when Zas quits. It keeps the last 50 texts
+(not longer than 20,000 characters) and skips what password managers mark as private.
+Set `clipboard_history = false` in the settings file to turn it off.
 
 ## Calculator and ranking
 
@@ -155,8 +169,19 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). To add or improve a language, see
 ## Screenshot
 
 Press `PrintScreen` (or *Take a screenshot* in the tray menu), drag over the area you
-want, draw on it if you like, then `Enter` copies it and `Ctrl+S` saves a PNG in
+want, annotate it if you like (pen, line, arrow, rectangle, highlighter, pixelate to
+hide a token or an email, numbered steps, text; three thicknesses), then `Enter` copies it and `Ctrl+S` saves a PNG in
 `Pictures\Zas`. `Esc` cancels. Nothing is uploaded.
+
+Click a window instead of dragging to select exactly that window, and press `R` to
+repeat the last area. Type `timer` in the launcher (or use the tray menu) to capture
+after 5 seconds, which catches menus and tooltips, and `all screens` to copy a picture
+of every screen to the clipboard.
+
+More ways to save: `Ctrl+Shift+S` also shows the file in Explorer, `Ctrl+P` copies its
+path, and `Ctrl+L` copies the path as WSL sees it (`/mnt/c/Users/...`), ready to paste
+into a Linux terminal or into Claude Code. The settings window has a button that opens
+the Windows keyboard settings, where `PrintScreen` can be taken from the Snipping Tool.
 
 Windows 11 gives `PrintScreen` to the Snipping Tool by default. Turn that off in
 *Settings, Accessibility, Keyboard*, or pick another shortcut in `settings.toml`:

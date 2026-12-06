@@ -182,6 +182,16 @@ pub fn open_settings_file(preferences: State<'_, Preferences>) -> Result<(), Mes
         .map_err(|error| Message::new("error.runFailed").with("reason", error).into())
 }
 
+/// Opens the page of Windows where `PrintScreen` can be taken away from the Snipping Tool.
+#[tauri::command]
+pub fn open_keyboard_settings() -> Result<(), MessageView> {
+    Command::new("explorer.exe")
+        .arg("ms-settings:easeofaccess-keyboard")
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| Message::new("error.runFailed").with("reason", error).into())
+}
+
 fn explorer(path: &std::path::Path) -> Result<(), MessageView> {
     Command::new("explorer.exe")
         .arg(path)

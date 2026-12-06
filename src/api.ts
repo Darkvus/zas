@@ -10,7 +10,7 @@ export interface Result {
   badge: string | null;
   /** The application whose icon the tile shows. */
   icon: string | null;
-  kind: "application" | "keyword" | "script" | "scriptError" | "project" | "port" | "file" | "calculation";
+  kind: "application" | "keyword" | "script" | "scriptError" | "project" | "port" | "file" | "clip" | "calculation";
 }
 
 /** What the window does after a result was run. */
@@ -60,9 +60,14 @@ export const api = {
   takeScreenshot: () => invoke<ArrayBuffer>("take_screenshot"),
   captureShow: () => invoke<void>("capture_show"),
   captureClose: () => invoke<void>("capture_close"),
+  /** Windows in the picture as `[x, y, width, height]`, the one on top first. */
+  captureWindows: () => invoke<[number, number, number, number][]>("capture_windows"),
   copyImage: (width: number, height: number, pixels: Uint8Array) =>
     invoke<void>("copy_image", pixels, {
       headers: { width: String(width), height: String(height) },
     }),
   saveImage: (png: ArrayBuffer) => invoke<string>("save_image", png),
+  copyText: (text: string) => invoke<void>("copy_text", { text }),
+  revealImage: (path: string) => invoke<void>("reveal_image", { path }),
+  openKeyboardSettings: () => invoke<void>("open_keyboard_settings"),
 };

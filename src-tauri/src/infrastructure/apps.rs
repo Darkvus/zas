@@ -83,6 +83,9 @@ impl ActionRunner for WindowsRunner {
             // the app itself, or by the launcher when it only fills the search box.
             Action::RunScript { .. }
             | Action::Capture
+            | Action::ClearClipboardHistory
+            | Action::CaptureAfter { .. }
+            | Action::CaptureAll
             | Action::Settings
             | Action::OpenProject { .. }
             | Action::StopProcess { .. }

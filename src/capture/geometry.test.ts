@@ -2,6 +2,8 @@ import { expect, test } from "bun:test";
 import {
   arrowHead,
   clampPoint,
+  fitsIn,
+  rectAt,
   contains,
   handleAt,
   moveRect,
@@ -89,4 +91,18 @@ test("the head of an arrow is behind its tip and symmetric", () => {
   expect(a.x).toBeLessThan(100);
   expect(a.y).toBeCloseTo(-b.y);
   expect(Math.hypot(100 - a.x, a.y)).toBeCloseTo(20);
+});
+
+test("the window in view is the first one that holds the point", () => {
+  const top = { x: 100, y: 100, w: 200, h: 200 };
+  const below = { x: 0, y: 0, w: 500, h: 500 };
+  expect(rectAt([top, below], { x: 150, y: 150 })).toBe(top);
+  expect(rectAt([top, below], { x: 400, y: 400 })).toBe(below);
+  expect(rectAt([top, below], { x: 900, y: 900 })).toBeNull();
+});
+
+test("a remembered area is only used where it fits", () => {
+  expect(fitsIn({ x: 10, y: 10, w: 100, h: 50 }, bounds)).toBe(true);
+  expect(fitsIn({ x: 950, y: 10, w: 100, h: 50 }, bounds)).toBe(false);
+  expect(fitsIn({ x: 10, y: 10, w: 0, h: 50 }, bounds)).toBe(false);
 });
