@@ -63,4 +63,7 @@ export const api = {
       headers: { width: String(width), height: String(height) },
     }),
   saveImage: (png: ArrayBuffer) => invoke<string>("save_image", png),
+  copyText: (text: string) => invoke<void>("copy_text", { text }),
+  revealImage: (path: string) => invoke<void>("reveal_image", { path }),
+  openKeyboardSettings: () => invoke<void>("open_keyboard_settings"),
 };

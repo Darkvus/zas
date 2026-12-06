@@ -9,6 +9,7 @@ import {
 } from "react";
 import { api } from "../api";
 import { type Key, type Locale, type Message, t, toMessage } from "../i18n";
+import { wslPath } from "./paths";
 import { drawShape, isVisible, POINT_TOOLS, type Shape, type Tool } from "./draw";
 import {
   type Handle,
@@ -57,7 +58,7 @@ const WEIGHTS = [2, 3, 5];
 const HANDLE = 5;
 const REACH = 10;
 const MIN_SELECTION = 4;
-const SAVED_NOTICE_MS = 1200;
+const SAVED_NOTICE_MS = 1800;
 
 type Drag =
   | { kind: "select"; origin: Point }
@@ -235,14 +236,30 @@ export function Capture() {
     }
   };
 
-  const save = async () => {
+  /** Saves the picture; then, optionally, puts its path on the clipboard or shows it. */
+  const save = async (after: "none" | "path" | "wsl" | "folder" = "none") => {
     const out = render();
     if (!out) return;
     try {
       const png = await new Promise<Blob | null>((done) => out.toBlob(done, "image/png"));
       if (!png) throw new Error("no PNG");
       const path = await api.saveImage(await png.arrayBuffer());
-      setNotice(t(locale, "capture.saved", { path }));
+      let key: Key = "capture.saved";
+      let shown = path;
+      if (after === "path") {
+        await api.copyText(path);
+        key = "capture.savedPath";
+      } else if (after === "wsl") {
+        const linux = wslPath(path);
+        if (linux) {
+          await api.copyText(linux);
+          shown = linux;
+          key = "capture.savedWsl";
+        }
+      } else if (after === "folder") {
+        await api.revealImage(path);
+      }
+      setNotice(t(locale, key, { path: shown }));
       setTimeout(close, SAVED_NOTICE_MS);
     } catch (reason) {
       fail(reason);
@@ -274,7 +291,9 @@ export function Capture() {
       const key = event.key.toLowerCase();
       if (event.key === "Escape") close();
       else if (event.key === "Enter" || (control && key === "c")) void copy();
-      else if (control && key === "s") void save();
+      else if (control && key === "s") void save(event.shiftKey ? "folder" : "none");
+      else if (control && key === "p") void save("path");
+      else if (control && key === "l") void save("wsl");
       else if (control && key === "z") undo();
       else return;
       event.preventDefault();

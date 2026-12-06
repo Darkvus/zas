@@ -69,6 +69,9 @@ pub fn run() -> tauri::Result<()> {
             capture::capture_close,
             capture::copy_image,
             capture::save_image,
+            capture::copy_text,
+            capture::reveal_image,
+            settings_window::open_keyboard_settings,
         ])
         .setup(|app| {
             let directory = app.path().config_dir()?.join("Zas");

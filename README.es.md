@@ -116,6 +116,12 @@ resaltador, pixelar para ocultar un token o un correo, pasos numerados, texto; t
 grosores) y `Enter` la copia, o `Ctrl+S` guarda
 un PNG en `Imágenes\Zas`. `Esc` cancela. No se sube nada.
 
+Más formas de guardar: `Ctrl+Mayús+S` además muestra el archivo en el Explorador,
+`Ctrl+P` copia su ruta y `Ctrl+L` copia la ruta tal como la ve WSL
+(`/mnt/c/Users/...`), lista para pegar en una terminal de Linux o en Claude Code. La
+ventana de ajustes tiene un botón que abre la configuración de teclado de Windows,
+donde se le puede quitar `PrintScreen` al Recortes.
+
 Windows 11 da `PrintScreen` al Recortes de forma predeterminada. Desactívalo en
 *Configuración, Accesibilidad, Teclado*, o elige otro atajo en `settings.toml`:
 
