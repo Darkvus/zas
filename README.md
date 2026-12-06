@@ -109,7 +109,11 @@ another shortcut in the settings file if that does not suit you.
 
 ## Privacy
 
-No telemetry, and the app makes no network requests.
+No telemetry. Zas makes no network request unless you turn on *Check for updates* in
+the settings (it is off by default): then, once a day, it asks the public GitHub API
+for the latest release and tells you if there is a newer one. It sends nothing about
+you and never installs anything; GitHub sees your IP address, as with any download.
+The `Scoop` and `winget` packages update with their own commands.
 
 ## Build
 

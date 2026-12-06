@@ -151,6 +151,16 @@ export function Settings() {
         {t(locale, "settings.autostart")}
       </label>
 
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={values.checkUpdates}
+          onChange={(event) => change(api.setCheckUpdates(event.target.checked))}
+        />
+        {t(locale, "settings.checkUpdates")}
+      </label>
+      <p className="help">{t(locale, "settings.checkUpdatesHelp")}</p>
+
       <div className="field">
         <label htmlFor="editor">{t(locale, "settings.commands")}</label>
         <div className="row">

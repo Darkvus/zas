@@ -123,7 +123,12 @@ capture_hotkey = "Ctrl+Shift+S"   # vacío desactiva la captura
 
 ## Privacidad
 
-Sin telemetría, y la aplicación no hace peticiones de red.
+Sin telemetría. Zas no hace ninguna petición de red salvo que actives *Buscar
+actualizaciones* en los ajustes (viene desactivado): entonces, una vez al día, pregunta
+a la API pública de GitHub cuál es la última versión y te avisa si hay una más nueva.
+No envía nada sobre ti y nunca instala nada; GitHub ve tu dirección IP, como en
+cualquier descarga. Los paquetes de `Scoop` y `winget` se actualizan con sus propios
+comandos.
 
 ## Compilar
 

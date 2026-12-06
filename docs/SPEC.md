@@ -24,7 +24,7 @@ Non-goals for v1
 - macOS or Linux desktop support.
 - Own file indexer.
 - Plugin store, themes, cloud sync, AI features.
-- Telemetry or any network request made by the app itself.
+- Telemetry, or any network request made by the app itself, other than the update notice that the user turns on (F2.5).
 
 ## 3. Requirements
 
@@ -46,6 +46,7 @@ Non-goals for v1
 |----|-------------|---------------------|
 | F2.1 | Ranking by use | Results chosen often and recently move up. Stored locally. |
 | F2.2 | Calculator | `2*(3+4)` shows `14`; `Enter` copies it. No `eval`. |
+| F2.5 | Update notice | Off by default; the user turns it on in the settings or the tray. Once a day Zas asks the GitHub API for the latest release (through `curl.exe`) and shows "Zas X is available" in the launcher when it is newer. It never downloads or installs anything. |
 | F2.3 | File search | `file report`, through Everything's `es.exe`. If it is not installed, show one hint result and nothing else breaks. |
 
 ### Phase 3: WSL (the differentiator)

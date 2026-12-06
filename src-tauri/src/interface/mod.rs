@@ -9,6 +9,7 @@ mod runner;
 mod scripts;
 mod settings_window;
 mod tray;
+mod updates;
 mod view;
 mod window;
 
@@ -20,7 +21,7 @@ use tauri::{AppHandle, DeviceEventFilter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 use zas_core::application::{
     ActionRouter, AppCatalog, Builtin, Calculator, FileSource, Launcher, PortSource,
-    ProjectCatalog, ProjectScanner, Usage, DEFAULT_ROOTS,
+    ProjectCatalog, ProjectScanner, UpdateNotice, UpdateSource, Usage, DEFAULT_ROOTS,
 };
 use zas_core::infrastructure::StdExecutor;
 
@@ -60,6 +61,7 @@ pub fn run() -> tauri::Result<()> {
             settings_window::set_capture_hotkey,
             settings_window::set_language,
             settings_window::set_autostart,
+            settings_window::set_check_updates,
             settings_window::open_commands_folder,
             settings_window::edit_commands,
             settings_window::set_editor,
@@ -81,6 +83,8 @@ pub fn run() -> tauri::Result<()> {
             let scripts = commands.source();
             let builtin = Arc::new(Builtin::new(commands.root().to_path_buf()));
             let usage = Arc::new(Usage::open(directory.join("usage.json")));
+            let notice = Arc::new(UpdateNotice::default());
+            app.manage(updates::start(app.handle(), Arc::clone(&notice)));
             app.manage(
                 Launcher::new(
                     vec![
@@ -91,6 +95,7 @@ pub fn run() -> tauri::Result<()> {
                         Arc::new(FileSource::new(Arc::new(StdExecutor))),
                         Arc::clone(&scripts) as _,
                         builtin,
+                        Arc::new(UpdateSource::new(notice)),
                     ],
                     Box::new(ActionRouter::new(
                         scripts,
@@ -108,6 +113,10 @@ pub fn run() -> tauri::Result<()> {
             ));
             capture::register(app.handle());
             app.manage(preferences);
+            // The settings exist now: the first check, if the user turned it on.
+            if let Some(checker) = app.try_state::<updates::Checker>() {
+                checker.check_now();
+            }
             app.manage(hotkey);
             tray::create(app)?;
             Ok(())

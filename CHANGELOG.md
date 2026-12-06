@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Update notice, off by default: once a day asks GitHub for the latest release and tells you when there is a newer one. Turn it on in the settings or the tray.
 - `code <project>`: choose VS Code in WSL (Remote WSL) or VS Code for Windows, in a new window. `Alt+Enter` on a project opens the Windows one.
 
 ## 0.5.0
