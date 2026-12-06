@@ -67,7 +67,7 @@ impl SearchSource for WindowSource {
             })
             .collect();
         // Stable: windows with the same score keep the order of the desktop.
-        found.sort_by(|a, b| b.0.cmp(&a.0));
+        found.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
         found
             .into_iter()
             .take(MAX_RESULTS)
