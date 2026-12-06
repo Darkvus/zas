@@ -85,6 +85,8 @@
   "settings.capture": "Captura de pantalla",
   "settings.captureHelp": "El atajo que inicia una captura. Windows puede usar ImprPant para sí mismo.",
   "settings.captureWindows": "Abrir la configuración de teclado de Windows",
+  "settings.checkUpdates": "Buscar actualizaciones",
+  "settings.checkUpdatesHelp": "Una vez al día Zas pregunta a GitHub cuál es la última versión y te avisa si hay una más nueva. Nunca instala nada. Desactivado de serie: es la única petición de red que hace Zas.",
   "settings.commands": "Tus comandos",
   "settings.commandsHelp": "Los scripts que añadas aquí aparecen en el lanzador. VS Code, Cursor y Sublime abren la carpeta; Notepad++ abre todos los archivos de cada comando.",
   "settings.disabled": "Desactivado",
@@ -104,10 +106,13 @@
   "tray.capture": "Hacer una captura",
   "tray.captureAll": "Capturar todas las pantallas",
   "tray.captureDelay": "Capturar en 5 segundos",
+  "tray.checkUpdates": "Buscar actualizaciones",
   "tray.commands": "Carpeta de comandos",
   "tray.language": "Idioma",
   "tray.languageSystem": "El de Windows",
   "tray.open": "Abrir",
   "tray.quit": "Salir",
-  "tray.settings": "Ajustes"
+  "tray.settings": "Ajustes",
+  "update.available": "Zas {{version}} está disponible",
+  "update.hint": "Tienes la {{current}} · Intro abre la página de descarga"
 }

@@ -31,6 +31,7 @@ export interface Settings {
   captureHotkey: string;
   language: "system" | Locale;
   autostart: boolean;
+  checkUpdates: boolean;
   /** The id of the editor chosen, or `auto`. */
   editor: string;
   editors: { id: string; name: string }[];
@@ -50,6 +51,7 @@ export const api = {
   setCaptureHotkey: (shortcut: string) => invoke<Settings>("set_capture_hotkey", { shortcut }),
   setLanguage: (language: string) => invoke<Settings>("set_language", { language }),
   setAutostart: (enabled: boolean) => invoke<Settings>("set_autostart", { enabled }),
+  setCheckUpdates: (enabled: boolean) => invoke<Settings>("set_check_updates", { enabled }),
   openCommandsFolder: () => invoke<void>("open_commands_folder"),
   editCommands: () => invoke<void>("edit_commands"),
   setEditor: (editor: string) => invoke<Settings>("set_editor", { editor }),

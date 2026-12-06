@@ -53,6 +53,7 @@ pub struct SettingsView {
     /// `system`, `en` or `es`.
     language: &'static str,
     autostart: bool,
+    check_updates: bool,
     /// The id chosen, or `auto`.
     editor: String,
     /// The ones installed, for the user to choose from.
@@ -69,6 +70,7 @@ fn view(app: &AppHandle) -> SettingsView {
         capture_hotkey: settings.capture_hotkey,
         language: settings.language.as_str(),
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
+        check_updates: settings.check_updates,
         editor: settings.editor,
         editors: editors::detect()
             .into_iter()
@@ -123,6 +125,12 @@ pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<SettingsView, Mess
     };
     changed.map_err(|error| Message::new("error.unexpected").with("reason", error))?;
     announce(&app);
+    Ok(view(&app))
+}
+
+#[tauri::command]
+pub fn set_check_updates(app: AppHandle, enabled: bool) -> Result<SettingsView, MessageView> {
+    tray::set_check_updates(&app, enabled)?;
     Ok(view(&app))
 }
 

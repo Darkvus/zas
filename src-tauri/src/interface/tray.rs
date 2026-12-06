@@ -24,6 +24,7 @@ const CAPTURE: &str = "capture";
 const CAPTURE_DELAY: &str = "capture-delay";
 const CAPTURE_ALL: &str = "capture-all";
 const AUTOSTART: &str = "autostart";
+const CHECK_UPDATES: &str = "check-updates";
 const QUIT: &str = "quit";
 /// Followed by the value written in the settings file.
 const LANGUAGE: &str = "language:";
@@ -41,6 +42,12 @@ pub fn create(app: &App) -> tauri::Result<()> {
             CAPTURE_DELAY => capture::start_after(app, 5),
             CAPTURE_ALL => capture::capture_all(app),
             AUTOSTART => toggle_autostart(app),
+            CHECK_UPDATES => {
+                let wanted = !app.state::<Preferences>().settings().check_updates;
+                if let Err(problem) = set_check_updates(app, wanted) {
+                    eprintln!("{}", translate(Locale::En, &problem));
+                }
+            }
             QUIT => app.exit(0),
             id => {
                 if let Some(language) = id
@@ -99,6 +106,11 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         text("tray.autostart"),
         app.autolaunch().is_enabled().unwrap_or(false),
     )?;
+    let updates = check(
+        CHECK_UPDATES.into(),
+        text("tray.checkUpdates"),
+        app.state::<Preferences>().settings().check_updates,
+    )?;
     Menu::with_items(
         app,
         &[
@@ -110,6 +122,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &item(COMMANDS, "tray.commands")?,
             &languages,
             &autostart,
+            &updates,
             &item(QUIT, "tray.quit")?,
         ],
     )
@@ -145,6 +158,20 @@ fn toggle_autostart(app: &AppHandle) {
         eprintln!("Cannot change the autostart setting: {error}");
     }
     refresh(app);
+}
+
+/// Turns the daily check on or off and saves the choice. Turning it on checks now.
+pub(super) fn set_check_updates(app: &AppHandle, enabled: bool) -> Result<(), Message> {
+    app.state::<Preferences>()
+        .update(|settings| settings.check_updates = enabled)?;
+    if let Some(checker) = app.try_state::<super::updates::Checker>() {
+        checker.check_now();
+    }
+    refresh(app);
+    if let Err(error) = app.emit(SETTINGS_CHANGED, ()) {
+        eprintln!("Cannot tell the windows about the change: {error}");
+    }
+    Ok(())
 }
 
 pub(super) fn set_language(app: &AppHandle, language: LanguagePreference) {

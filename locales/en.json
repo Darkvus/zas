@@ -85,6 +85,8 @@
   "settings.capture": "Screenshot",
   "settings.captureHelp": "The shortcut that starts a screenshot. Windows may use PrintScreen for itself.",
   "settings.captureWindows": "Open the Windows keyboard settings",
+  "settings.checkUpdates": "Check for updates",
+  "settings.checkUpdatesHelp": "Once a day Zas asks GitHub which release is the latest, and tells you when a newer one exists. It never installs anything. Off by default: it is the only network request Zas makes.",
   "settings.commands": "Your commands",
   "settings.commandsHelp": "Scripts you add here show up in the launcher. VS Code, Cursor and Sublime open the folder; Notepad++ opens every file of each command.",
   "settings.disabled": "Off",
@@ -104,10 +106,13 @@
   "tray.capture": "Take a screenshot",
   "tray.captureAll": "Capture all screens",
   "tray.captureDelay": "Capture in 5 seconds",
+  "tray.checkUpdates": "Check for updates",
   "tray.commands": "Commands folder",
   "tray.language": "Language",
   "tray.languageSystem": "Same as Windows",
   "tray.open": "Open",
   "tray.quit": "Quit",
-  "tray.settings": "Settings"
+  "tray.settings": "Settings",
+  "update.available": "Zas {{version}} is available",
+  "update.hint": "You have {{current}} · Enter opens the download page"
 }

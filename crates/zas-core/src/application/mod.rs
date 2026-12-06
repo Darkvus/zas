@@ -8,6 +8,7 @@ mod ports;
 mod projects;
 mod scripts;
 mod translations;
+mod updates;
 mod usage;
 
 pub use apps::{AppCatalog, InstalledApp};
@@ -25,4 +26,5 @@ pub use scripts::{
     ScriptSource, StreamKind,
 };
 pub use translations::translate;
+pub use updates::{check as check_for_update, UpdateNotice, UpdateSource};
 pub use usage::Usage;

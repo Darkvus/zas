@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Update notice, off by default: once a day asks GitHub for the latest release and tells you when there is a newer one. Turn it on in the settings or the tray.
 - Clipboard history: `clip` finds what you copied (memory only, off with `clipboard_history = false`).
 - Screenshot: click a window to select it, `R` repeats the last area, a 5 second delay, and all screens to the clipboard.
 - Screenshot: `Ctrl+Shift+S` shows the saved file, `Ctrl+P` copies its path, `Ctrl+L` copies its WSL path; a settings button opens the Windows keyboard settings.
