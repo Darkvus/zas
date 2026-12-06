@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- File search: `file report`, through Everything (`es.exe`).
+
 ## 0.4.0
 
 - Calculator in the search box.
