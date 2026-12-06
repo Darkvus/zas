@@ -69,6 +69,14 @@ alternative action copies its path. Without Everything, Zas shows a single resul
 opens the download page. Words that start with `-` or `/` are ignored, so they cannot
 act as switches of the client.
 
+## Clipboard history
+
+Type `clip` to see what you copied lately, `clip token` to filter it. `Enter` copies the
+chosen text again; `clip clear` forgets everything. The history lives in memory only:
+nothing is written to disk and it is gone when Zas quits. It keeps the last 50 texts
+(not longer than 20,000 characters) and skips what password managers mark as private.
+Set `clipboard_history = false` in the settings file to turn it off.
+
 ## Calculator and ranking
 
 Type a sum such as `2*(3+4)` or `sqrt(16)+2` and `Enter` copies the answer. Zas reads

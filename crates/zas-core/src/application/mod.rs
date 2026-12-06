@@ -1,6 +1,7 @@
 mod apps;
 mod builtin;
 mod calculator;
+mod clipboard_history;
 mod files;
 mod launcher;
 mod ports;
@@ -12,6 +13,7 @@ mod usage;
 pub use apps::{AppCatalog, InstalledApp};
 pub use builtin::Builtin;
 pub use calculator::Calculator;
+pub use clipboard_history::{ClipboardHistory, ClipboardSource};
 pub use files::FileSource;
 pub use launcher::{ActionRunner, Launcher, Match, Ran, RunError, SearchSource};
 pub use ports::PortSource;
