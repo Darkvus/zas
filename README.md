@@ -20,8 +20,8 @@ With [Scoop](https://scoop.sh): `scoop install https://raw.githubusercontent.com
 
 ## Status
 
-Early development. Today Zas opens applications. The WSL features that give it a
-reason to exist come next:
+Early development, but every phase below works. Zas started as an application launcher;
+the WSL features are what give it a reason to exist:
 
 | Phase | Content | State |
 |-------|---------|-------|
@@ -107,7 +107,7 @@ No telemetry, and the app makes no network requests.
 
 ## Build
 
-There are no published binaries yet. You need [Bun](https://bun.sh) 1.4, Rust
+To build it yourself (see [Install](#install) for the published binary) you need [Bun](https://bun.sh) 1.4, Rust
 (the version in `rust-toolchain.toml`), the Visual Studio C++ build tools and the
 WebView2 runtime.
 
