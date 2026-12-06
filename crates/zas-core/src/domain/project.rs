@@ -8,6 +8,8 @@ use std::path::PathBuf;
 pub enum ProjectTool {
     /// Visual Studio Code, attached to the distribution (Remote WSL).
     Code,
+    /// Visual Studio Code for Windows, on the folder through `\\wsl.localhost`, in a new window.
+    CodeWindows,
     /// A Windows Terminal tab in the project folder.
     Terminal,
     /// Claude Code, in a Windows Terminal tab in the project folder.
@@ -49,6 +51,16 @@ pub fn is_safe_path(path: &str) -> bool {
     path.starts_with('/') && !path.chars().any(|c| c.is_control() || c == ';')
 }
 
+/// Whether `path` can be passed to a `.cmd` launcher, which reads these as shell syntax.
+pub fn is_safe_for_cmd(path: &str) -> bool {
+    !path.chars().any(|c| {
+        matches!(
+            c,
+            '&' | '|' | '^' | '%' | '"' | '<' | '>' | '!' | '(' | ')' | '\\'
+        )
+    })
+}
+
 /// Reads what the scan script prints: `path<TAB>branch<TAB>0 or 1` per line.
 /// Lines that cannot be used are left out instead of failing the whole scan.
 pub fn parse_projects(distro: &str, text: &str) -> Vec<Project> {
@@ -86,6 +98,13 @@ pub fn launch_spec(distro: &str, path: &str, tool: ProjectTool) -> Result<Proces
             "wsl.exe",
             strings(&["-d", distro, "--cd", path, "-e", "code", "."]),
         ),
+        ProjectTool::CodeWindows => {
+            if !is_safe_for_cmd(path) {
+                return Err("that project cannot be opened in Windows".into());
+            }
+            let unc = format!("\\\\wsl.localhost\\{distro}{}", path.replace('/', "\\"));
+            ("code.cmd", vec!["-n".to_owned(), unc])
+        }
         ProjectTool::Terminal => (
             "wt.exe",
             strings(&["new-tab", "wsl.exe", "-d", distro, "--cd", path]),
@@ -126,6 +145,30 @@ mod tests {
         let found = parse_projects("Ubuntu", text);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].path, "/ok/x");
+    }
+
+    #[test]
+    fn windows_code_opens_the_unc_path_in_a_new_window() {
+        let spec = launch_spec("Ubuntu", "/home/a/my app", ProjectTool::CodeWindows).unwrap();
+        assert_eq!(spec.program, "code.cmd");
+        assert_eq!(spec.args, ["-n", r"\\wsl.localhost\Ubuntu\home\a\my app"]);
+    }
+
+    #[test]
+    fn windows_code_refuses_shell_syntax_in_the_path() {
+        for path in [
+            "/p/a&calc",
+            "/p/%PATH%",
+            "/p/a|b",
+            "/p/\"x",
+            "/p/a^b",
+            "/p/a\\b",
+        ] {
+            assert!(
+                launch_spec("Ubuntu", path, ProjectTool::CodeWindows).is_err(),
+                "{path}"
+            );
+        }
     }
 
     #[test]

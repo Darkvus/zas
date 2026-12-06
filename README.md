@@ -43,6 +43,12 @@ distributions with their branch and a `●` when there are uncommitted changes.
 | `Enter` | VS Code, attached to the distribution (Remote WSL) |
 | `Ctrl+Enter` | A Windows Terminal tab in the folder |
 | `Shift+Enter` | Claude Code in a Windows Terminal tab |
+| `Alt+Enter` | VS Code for Windows, in a new window, on the folder through `\\wsl.localhost` |
+
+Type `code zas` (or `vscode zas`) to get two results per project, `zas (WSL)` and
+`zas (Windows)`, and choose which VS Code opens. The Windows one needs `code` on the
+`PATH` (the VS Code installer does that) and refuses folder names with characters
+that `cmd` reads as syntax (`& | ^ % " < > ! ( )`).
 
 Type `port 8000` to see what listens on it, in Windows or in WSL. `Enter` opens
 `http://localhost:8000`; a second result stops the process (it is never offered when

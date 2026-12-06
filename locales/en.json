@@ -36,7 +36,7 @@
   "notice.copied": "Copied to the clipboard",
   "port.stop": "Stop {{name}}",
   "port.stopHint": "Ends the process that listens on :{{port}} (PID {{pid}})",
-  "project.keys": "Enter VS Code · Ctrl+Enter terminal · Shift+Enter Claude Code",
+  "project.keys": "Enter VS Code · Ctrl+Enter terminal · Shift+Enter Claude Code · Alt+Enter VS Code (Windows)",
   "result.application": "Application",
   "result.calculation": "Answer · Enter copies it",
   "result.file": "File",

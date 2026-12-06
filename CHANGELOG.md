@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `code <project>`: choose VS Code in WSL (Remote WSL) or VS Code for Windows, in a new window. `Alt+Enter` on a project opens the Windows one.
+
 ## 0.5.0
 
 - File search: `file report`, through Everything (`es.exe`).
