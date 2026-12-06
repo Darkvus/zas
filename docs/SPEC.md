@@ -47,7 +47,6 @@ Non-goals for v1
 | F2.1 | Ranking by use | Results chosen often and recently move up. Stored locally. |
 | F2.2 | Calculator | `2*(3+4)` shows `14`; `Enter` copies it. No `eval`. |
 | F2.3 | File search | `file report`, through Everything's `es.exe`. If it is not installed, show one hint result and nothing else breaks. |
-
 | F2.4 | Clipboard history | `clip` lists the last 50 copies, `clip <text>` filters, `Enter` copies again, `clip clear` forgets. Memory only; texts that password managers mark as private are skipped. |
 
 ### Phase 3: WSL (the differentiator)
