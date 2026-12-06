@@ -52,8 +52,14 @@ that `cmd` reads as syntax (`& | ^ % " < > ! ( )`).
 
 Type `port 8000` to see what listens on it, in Windows or in WSL. `Enter` opens
 `http://localhost:8000`; a second result stops the process (it is never offered when
-the owner is unknown). Projects are searched under `~/proyectos` and `~/projects`;
-change `project_roots` in the settings file.
+the owner is unknown). Projects are searched under `~/proyectos` and `~/projects`
+inside each distribution; change `project_roots` in the settings file.
+
+Git repositories in Windows folders are listed too, searched under
+`%USERPROFILE%\proyectos`, `%USERPROFILE%\projects` and `%USERPROFILE%\source\repos`
+(two levels deep); change `windows_project_roots` in the settings file. They open
+with VS Code for Windows, Windows Terminal and Claude Code, and need `git` on the
+`PATH` for their branch.
 
 ## File search
 
