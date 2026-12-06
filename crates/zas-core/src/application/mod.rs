@@ -8,6 +8,7 @@ mod projects;
 mod scripts;
 mod translations;
 mod usage;
+mod web;
 
 pub use apps::{AppCatalog, InstalledApp};
 pub use builtin::Builtin;
@@ -22,3 +23,4 @@ pub use scripts::{
 };
 pub use translations::translate;
 pub use usage::Usage;
+pub use web::{default_links, QuickLink, WebSource};

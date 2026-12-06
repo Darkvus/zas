@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Web searches: `g`, `gh`, `yt`, `so`, `maps`, `wiki`, and your own keywords in `settings.toml` (`quick_links`).
 - `code <project>`: choose VS Code in WSL (Remote WSL) or VS Code for Windows, in a new window. `Alt+Enter` on a project opens the Windows one.
 
 ## 0.5.0

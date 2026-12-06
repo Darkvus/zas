@@ -64,6 +64,24 @@ su ruta. Sin Everything, Zas muestra un único resultado que abre la página de
 descarga. Las palabras que empiezan por `-` o `/` se ignoran, para que no actúen como
 opciones del cliente.
 
+## Búsquedas web
+
+`g rust traits` abre una búsqueda en Google, `gh zas` una en GitHub y `yt lofi` en
+YouTube; también hay `so`, `maps` y `wiki`. `Enter` abre la dirección en el navegador y
+la acción alternativa la copia. Añade o cambia palabras clave en `settings.toml`
+(reinicia Zas para aplicarlas):
+
+```toml
+[[quick_links]]
+keyword = "d"
+name = "docs.rs"
+url = "https://docs.rs/{}"
+```
+
+`{}` se sustituye por lo que escribas, codificado para una URL. Solo se aceptan
+direcciones `http` y `https` con un único `{}`. La palabra clave sola (`g`) sigue
+buscando aplicaciones.
+
 ## Calculadora y orden por uso
 
 Escribe una operación como `2*(3+4)` o `sqrt(16)+2` y `Enter` copia el resultado. Zas

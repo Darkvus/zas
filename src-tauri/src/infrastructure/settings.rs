@@ -24,6 +24,8 @@ pub struct Settings {
     /// Folders of the WSL distributions searched for git projects. `~` is the
     /// user's home folder in each distribution.
     pub project_roots: Vec<String>,
+    /// Keywords that open a web search, such as `g rust` or `yt lofi`.
+    pub quick_links: Vec<QuickLinkSetting>,
 }
 
 impl Default for Settings {
@@ -36,6 +38,39 @@ impl Default for Settings {
             project_roots: zas_core::application::DEFAULT_ROOTS
                 .map(String::from)
                 .into(),
+            quick_links: zas_core::application::default_links()
+                .into_iter()
+                .map(QuickLinkSetting::from)
+                .collect(),
+        }
+    }
+}
+
+/// A quick link as written in `settings.toml`; `{}` in `url` is the query.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct QuickLinkSetting {
+    pub keyword: String,
+    pub name: String,
+    pub url: String,
+}
+
+impl From<zas_core::application::QuickLink> for QuickLinkSetting {
+    fn from(link: zas_core::application::QuickLink) -> Self {
+        Self {
+            keyword: link.keyword,
+            name: link.name,
+            url: link.url,
+        }
+    }
+}
+
+impl From<QuickLinkSetting> for zas_core::application::QuickLink {
+    fn from(link: QuickLinkSetting) -> Self {
+        Self {
+            keyword: link.keyword,
+            name: link.name,
+            url: link.url,
         }
     }
 }
@@ -156,6 +191,11 @@ mod tests {
             editor: "notepad".into(),
             language: LanguagePreference::Fixed(Locale::Es),
             project_roots: vec!["~/code".into()],
+            quick_links: vec![QuickLinkSetting {
+                keyword: "d".into(),
+                name: "Docs".into(),
+                url: "https://docs.rs/{}".into(),
+            }],
         };
         store.save(&settings).unwrap();
         assert_eq!(store.load(), Ok(settings));
