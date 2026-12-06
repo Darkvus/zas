@@ -53,6 +53,7 @@ pub struct SettingsView {
     /// `system`, `en` or `es`.
     language: &'static str,
     autostart: bool,
+    check_updates: bool,
     /// The id chosen, or `auto`.
     editor: String,
     /// The ones installed, for the user to choose from.
@@ -69,6 +70,7 @@ fn view(app: &AppHandle) -> SettingsView {
         capture_hotkey: settings.capture_hotkey,
         language: settings.language.as_str(),
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
+        check_updates: settings.check_updates,
         editor: settings.editor,
         editors: editors::detect()
             .into_iter()
@@ -127,6 +129,12 @@ pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<SettingsView, Mess
 }
 
 #[tauri::command]
+pub fn set_check_updates(app: AppHandle, enabled: bool) -> Result<SettingsView, MessageView> {
+    tray::set_check_updates(&app, enabled)?;
+    Ok(view(&app))
+}
+
+#[tauri::command]
 pub fn open_commands_folder(commands: State<'_, Commands>) -> Result<(), MessageView> {
     explorer(commands.root())
 }
@@ -169,6 +177,16 @@ pub fn set_editor(
 pub fn open_settings_file(preferences: State<'_, Preferences>) -> Result<(), MessageView> {
     Command::new("notepad.exe")
         .arg(preferences.path())
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| Message::new("error.runFailed").with("reason", error).into())
+}
+
+/// Opens the page of Windows where `PrintScreen` can be taken away from the Snipping Tool.
+#[tauri::command]
+pub fn open_keyboard_settings() -> Result<(), MessageView> {
+    Command::new("explorer.exe")
+        .arg("ms-settings:easeofaccess-keyboard")
         .spawn()
         .map(|_| ())
         .map_err(|error| Message::new("error.runFailed").with("reason", error).into())

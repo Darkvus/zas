@@ -125,6 +125,9 @@ export function Settings() {
           onPick={(shortcut) => change(api.setCaptureHotkey(shortcut))}
         />
         <p className="help">{t(locale, "settings.captureHelp")}</p>
+        <button type="button" onClick={() => api.openKeyboardSettings().catch(() => undefined)}>
+          {t(locale, "settings.captureWindows")}
+        </button>
       </div>
 
       <div className="field">
@@ -150,6 +153,16 @@ export function Settings() {
         />
         {t(locale, "settings.autostart")}
       </label>
+
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={values.checkUpdates}
+          onChange={(event) => change(api.setCheckUpdates(event.target.checked))}
+        />
+        {t(locale, "settings.checkUpdates")}
+      </label>
+      <p className="help">{t(locale, "settings.checkUpdatesHelp")}</p>
 
       <div className="field">
         <label htmlFor="editor">{t(locale, "settings.commands")}</label>

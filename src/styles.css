@@ -433,3 +433,33 @@ body {
   color: var(--muted);
   font-size: 12px;
 }
+
+/* Text typed over a screenshot */
+
+.capture-text {
+  position: fixed;
+  min-width: 120px;
+  max-width: 60vw;
+  padding: 0;
+  font-weight: 700;
+  font-family: system-ui, sans-serif;
+  line-height: 1.25;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px dashed #fff;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  text-shadow: 0 0 2px #000;
+}
+
+.capture-bar .weight {
+  width: auto;
+  gap: 2px;
+  padding: 0 6px;
+}
+
+.weight-dots {
+  font-size: 10px;
+  letter-spacing: -1px;
+  min-width: 18px;
+}

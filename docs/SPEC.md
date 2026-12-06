@@ -24,7 +24,7 @@ Non-goals for v1
 - macOS or Linux desktop support.
 - Own file indexer.
 - Plugin store, themes, cloud sync, AI features.
-- Telemetry or any network request made by the app itself.
+- Telemetry, or any network request made by the app itself, other than the update notice that the user turns on (F2.5).
 
 ## 3. Requirements
 
@@ -46,9 +46,11 @@ Non-goals for v1
 |----|-------------|---------------------|
 | F2.1 | Ranking by use | Results chosen often and recently move up. Stored locally. |
 | F2.2 | Calculator | `2*(3+4)` shows `14`; `Enter` copies it. No `eval`. |
+| F2.5 | Update notice | Off by default; the user turns it on in the settings or the tray. Once a day Zas asks the GitHub API for the latest release (through `curl.exe`) and shows "Zas X is available" in the launcher when it is newer. It never downloads or installs anything. |
 | F2.3 | File search | `file report`, through Everything's `es.exe`. If it is not installed, show one hint result and nothing else breaks. |
 | F2.6 | Web searches | `g rust` opens a search in the browser. Keywords and addresses are configurable (`quick_links`); only `http`/`https`, query URL-encoded. |
 | F2.7 | System commands | `lock`, `sleep`, `restart`, `shutdown`, `sign out`, `empty recycle bin`, `ip`. Anything that loses work needs a second `Enter` (`confirm …`). Fixed command lines, no shell. |
+| F2.4 | Clipboard history | `clip` lists the last 50 copies, `clip <text>` filters, `Enter` copies again, `clip clear` forgets. Memory only; texts that password managers mark as private are skipped. |
 
 ### Phase 3: WSL (the differentiator)
 
@@ -98,16 +100,17 @@ requests of its own.
 | F5.1 | Shortcut | `PrintScreen` by default, `capture_hotkey` in the settings file, empty turns it off. Also in the tray menu. If the shortcut cannot be registered, the tray entry still works. |
 | F5.2 | Picture first | The screen under the cursor is captured before any Zas window opens, so Zas is never in the picture. The launcher is hidden first if it is open. |
 | F5.3 | Selection | Drag to select. The selection can be moved and resized by its handles, shows its size in pixels, and a new drag outside it starts another. |
-| F5.4 | Annotations | Pen, line, arrow, rectangle; six colours; undo. They are clipped to the selection. |
+| F5.7 | Modes | A click on a window selects it; `R` repeats the last area; a 5 second delay (launcher or tray); all screens copied to the clipboard without a window. |
+| F5.4 | Annotations | Pen, line, arrow, rectangle, highlighter, pixelate (hides what is under it), numbered steps and text; three thicknesses; six colours; undo. They are clipped to the selection. |
 | F5.5 | Output | `Enter` or `Ctrl+C` copies the selection to the clipboard; `Ctrl+S` saves a PNG in `Pictures\Zas` and never overwrites a file; `Esc` closes. |
 | F5.6 | Fidelity | The copy and the file are the selected pixels at the screen's own resolution, not scaled. |
 
 Known limits of the screenshot
 
 - Windows 11 gives `PrintScreen` to the Snipping Tool. Turn that off in *Settings, Accessibility, Keyboard*, or choose another `capture_hotkey`.
-- Only the screen under the cursor is captured, not all screens at once.
+- The editor works on the screen under the cursor; all screens at once go straight to the clipboard, without annotations.
 - Protected video (DRM) is black in the picture, as in every screenshot tool that uses GDI.
-- No text tool and no upload yet.
+- No upload: the screenshot never uses the network.
 
 Known limits of `Win+Space`
 

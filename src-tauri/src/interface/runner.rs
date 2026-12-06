@@ -1,6 +1,6 @@
 //! Runs what needs the app itself, and leaves the rest to Windows.
 
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 use zas_core::application::ActionRunner;
 use zas_core::application::ScriptExecutor;
 use zas_core::domain::{launch_spec, stop_spec, Action};
@@ -30,12 +30,29 @@ impl ActionRunner for AppRunner {
                 capture::start(&self.app);
                 Ok(())
             }
+            Action::ClearClipboardHistory => {
+                if let Some(history) = self
+                    .app
+                    .try_state::<std::sync::Arc<zas_core::application::ClipboardHistory>>()
+                {
+                    history.clear();
+                }
+                Ok(())
+            }
+            Action::CaptureAfter { seconds } => {
+                capture::start_after(&self.app, *seconds);
+                Ok(())
+            }
+            Action::CaptureAll => {
+                capture::capture_all(&self.app);
+                Ok(())
+            }
             Action::Settings => {
                 settings_window::open(&self.app);
                 Ok(())
             }
-            Action::OpenProject { distro, path, tool } => {
-                let spec = launch_spec(distro, path, *tool)?;
+            Action::OpenProject { origin, path, tool } => {
+                let spec = launch_spec(origin, path, *tool)?;
                 StdExecutor.start(&spec)
             }
             Action::System(command) => StdExecutor.start(&command.spec()),

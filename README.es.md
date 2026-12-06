@@ -53,7 +53,14 @@ y `zas (Windows)`, y elegir qué VS Code se abre. El de Windows necesita `code` 
 Escribe `port 8000` (o `puerto 8000`) para ver qué escucha en ese puerto, en Windows
 o en WSL. `Enter` abre `http://localhost:8000`; un segundo resultado detiene el
 proceso (no se ofrece cuando no se sabe de quién es). Los proyectos se buscan en
-`~/proyectos` y `~/projects`; cambia `project_roots` en el archivo de configuración.
+`~/proyectos` y `~/projects` dentro de cada distribución; cambia `project_roots` en el
+archivo de configuración.
+
+También se listan los repositorios git de carpetas de Windows, buscados en
+`%USERPROFILE%\proyectos`, `%USERPROFILE%\projects` y `%USERPROFILE%\source\repos`
+(a dos niveles); cambia `windows_project_roots` en el archivo de configuración. Se
+abren con VS Code de Windows, Windows Terminal y Claude Code, y necesitan `git` en el
+`PATH` para mostrar la rama.
 
 ## Búsqueda de archivos
 
@@ -81,6 +88,14 @@ url = "https://docs.rs/{}"
 `{}` se sustituye por lo que escribas, codificado para una URL. Solo se aceptan
 direcciones `http` y `https` con un único `{}`. La palabra clave sola (`g`) sigue
 buscando aplicaciones.
+## Historial del portapapeles
+
+Escribe `clip` (o `portapapeles`) para ver lo que copiaste hace poco, y `clip token` para
+filtrarlo. `Enter` vuelve a copiar el texto elegido; `clip borrar` lo olvida todo. El
+historial vive solo en memoria: no se escribe nada en disco y desaparece al cerrar
+Zas. Guarda los últimos 50 textos (de hasta 20 000 caracteres) y se salta lo que los
+gestores de contraseñas marcan como privado. Pon `clipboard_history = false` en el
+archivo de configuración para desactivarlo.
 
 ## Comandos del sistema
 
@@ -137,8 +152,21 @@ te conviene, elige otro en el archivo de configuración.
 ## Captura de pantalla
 
 Pulsa `PrintScreen` (o *Hacer una captura* en el menú de la bandeja), arrastra sobre
-la zona que quieras, dibuja encima si te apetece y `Enter` la copia, o `Ctrl+S` guarda
+la zona que quieras, anótala si quieres (lápiz, línea, flecha, rectángulo,
+resaltador, pixelar para ocultar un token o un correo, pasos numerados, texto; tres
+grosores) y `Enter` la copia, o `Ctrl+S` guarda
 un PNG en `Imágenes\Zas`. `Esc` cancela. No se sube nada.
+
+Haz clic en una ventana en vez de arrastrar para seleccionar justo esa ventana, y pulsa
+`R` para repetir la última zona. Escribe `temporizador` en el lanzador (o usa el menú de
+la bandeja) para capturar a los 5 segundos, lo que permite fotografiar menús y
+tooltips, y `todas las pantallas` para copiar al portapapeles una imagen de todas.
+
+Más formas de guardar: `Ctrl+Mayús+S` además muestra el archivo en el Explorador,
+`Ctrl+P` copia su ruta y `Ctrl+L` copia la ruta tal como la ve WSL
+(`/mnt/c/Users/...`), lista para pegar en una terminal de Linux o en Claude Code. La
+ventana de ajustes tiene un botón que abre la configuración de teclado de Windows,
+donde se le puede quitar `PrintScreen` al Recortes.
 
 Windows 11 da `PrintScreen` al Recortes de forma predeterminada. Desactívalo en
 *Configuración, Accesibilidad, Teclado*, o elige otro atajo en `settings.toml`:
@@ -149,7 +177,12 @@ capture_hotkey = "Ctrl+Shift+S"   # vacío desactiva la captura
 
 ## Privacidad
 
-Sin telemetría, y la aplicación no hace peticiones de red.
+Sin telemetría. Zas no hace ninguna petición de red salvo que actives *Buscar
+actualizaciones* en los ajustes (viene desactivado): entonces, una vez al día, pregunta
+a la API pública de GitHub cuál es la última versión y te avisa si hay una más nueva.
+No envía nada sobre ti y nunca instala nada; GitHub ve tu dirección IP, como en
+cualquier descarga. Los paquetes de `Scoop` y `winget` se actualizan con sus propios
+comandos.
 
 ## Compilar
 

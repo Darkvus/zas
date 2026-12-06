@@ -24,15 +24,23 @@ pub enum Action {
     Complete {
         text: String,
     },
+    /// Forgets what the clipboard history holds.
+    ClearClipboardHistory,
     /// Takes a screenshot.
     Capture,
     /// Locks, sleeps, restarts… the machine. Asking first is the search's job.
     System(SystemCommand),
+    /// Takes a screenshot after a pause, to catch menus and tooltips.
+    CaptureAfter {
+        seconds: u32,
+    },
+    /// Copies a picture of every screen to the clipboard.
+    CaptureAll,
     /// Opens the settings window.
     Settings,
     /// Opens a project of a WSL distribution with a tool.
     OpenProject {
-        distro: String,
+        origin: Origin,
         path: String,
         tool: ProjectTool,
     },
@@ -79,6 +87,8 @@ pub enum EntryKind {
     Port,
     /// A file found by Everything.
     File,
+    /// Something copied lately.
+    Clip,
     /// The answer to a sum typed in the search box.
     Calculation,
 }
