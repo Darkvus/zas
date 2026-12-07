@@ -50,6 +50,7 @@ Non-goals for v1
 | F2.3 | File search | `file report`, through Everything's `es.exe`. If it is not installed, show one hint result and nothing else breaks. |
 | F2.6 | Web searches | `g rust` opens a search in the browser. Keywords and addresses are configurable (`quick_links`); only `http`/`https`, query URL-encoded. |
 | F2.7 | System commands | `lock`, `sleep`, `restart`, `shutdown`, `sign out`, `empty recycle bin`, `ip`. Anything that loses work needs a second `Enter` (`confirm …`). Fixed command lines, no shell. |
+| F2.8 | Window switcher | `win <title>` lists open windows (minimised too, not cloaked ones); `Enter` focuses. The UI sends only a result id and the handle is re-checked against the live window list. |
 | F2.4 | Clipboard history | `clip` lists the last 50 copies, `clip <text>` filters, `Enter` copies again, `clip clear` forgets. Memory only; texts that password managers mark as private are skipped. |
 
 ### Phase 3: WSL (the differentiator)

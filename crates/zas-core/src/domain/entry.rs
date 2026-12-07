@@ -28,6 +28,11 @@ pub enum Action {
     ClearClipboardHistory,
     /// Takes a screenshot.
     Capture,
+    /// Brings an open window to the front. The handle is checked against the
+    /// windows that exist when it runs.
+    FocusWindow {
+        handle: i64,
+    },
     /// Locks, sleeps, restarts… the machine. Asking first is the search's job.
     System(SystemCommand),
     /// Takes a screenshot after a pause, to catch menus and tooltips.
@@ -85,6 +90,8 @@ pub enum EntryKind {
     Project,
     /// A port something listens on.
     Port,
+    /// A window that is open on the desktop.
+    Window,
     /// A file found by Everything.
     File,
     /// Something copied lately.

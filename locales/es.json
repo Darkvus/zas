@@ -60,6 +60,7 @@
   "result.project": "Proyecto",
   "result.script": "Comando",
   "result.scriptError": "Error de script",
+  "result.window": "Ventana",
   "run.cancelled": "{{name}} se ha detenido.",
   "run.failed": "{{name}} ha fallado (código de salida {{code}}).",
   "run.noOutput": "Sin salida.",

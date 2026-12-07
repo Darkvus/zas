@@ -105,6 +105,12 @@ Escribe `lock`/`bloquear`, `sleep`/`suspender`, `reiniciar`, `apagar`, `cerrar s
 una tecla suelta no reinicia el PC. `ip` muestra la dirección que usa tu PC en la red y
 `Enter` la copia (no se envía nada).
 
+## Cambiar de ventana
+
+`win` (o `ventana`) lista las ventanas abiertas y `win chrome` las filtra por título.
+`Enter` trae la elegida al frente y la restaura si estaba minimizada. Las ventanas de
+otros escritorios virtuales no aparecen.
+
 ## Calculadora y orden por uso
 
 Escribe una operación como `2*(3+4)` o `sqrt(16)+2` y `Enter` copia el resultado. Zas
