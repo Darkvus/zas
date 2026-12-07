@@ -137,6 +137,7 @@ mod tests {
         std::thread::sleep(std::time::Duration::from_millis(300));
         let front = foreground();
         let _ = child.kill();
+        let _ = child.wait();
         let window = found.expect("notepad is listed");
         assert_eq!(outcome, Some(Ok(())));
         assert_eq!(front, window.handle);
