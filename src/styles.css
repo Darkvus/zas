@@ -552,3 +552,74 @@ kbd {
   letter-spacing: -1px;
   min-width: 18px;
 }
+
+/* The actions menu (Ctrl+K). It sits in the flow under the footer, so the window grows with it. */
+.footer-button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.footer-button:hover {
+  background: var(--selected);
+}
+
+.menu {
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.menu ul {
+  max-height: 180px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.menu li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.menu li[aria-selected="true"] {
+  background: var(--selected);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.menu-keys {
+  display: flex;
+  gap: 4px;
+  color: var(--muted);
+}
+
+.menu li.menu-empty {
+  color: var(--muted);
+  cursor: default;
+}
+
+.menu-filter {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 16px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  background: transparent;
+  outline: none;
+}

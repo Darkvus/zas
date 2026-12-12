@@ -12,6 +12,7 @@ import {
 } from "react";
 import { api, type Result, type Status } from "./api";
 import { badgeOf, describe } from "./describe";
+import { canOpenMenu, menuEntries, menuKey } from "./actionsMenu";
 import { choiceOf, footerActions } from "./footer";
 import { appIconUrl } from "./icons";
 import { flatten, groupResults } from "./groups";
@@ -86,6 +87,9 @@ export function App() {
   const log = useRef<HTMLPreElement>(null);
   const panel = useRef<HTMLElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const menuInput = useRef<HTMLInputElement>(null);
+  // The actions menu (Ctrl+K): null while closed.
+  const [menu, setMenu] = useState<{ filter: string; index: number } | null>(null);
 
   const report = useCallback((reason: unknown) => setError(toMessage(reason)), []);
   const locale = status?.locale ?? "en";
@@ -105,6 +109,7 @@ export function App() {
     const listeners = [
       listen("launcher-shown", () => {
         setQuery("");
+        setMenu(null);
         setError(null);
         setDone(null);
         clearTimeout(closing.current);
@@ -145,6 +150,7 @@ export function App() {
       if (outdated) return;
       setResults(found);
       setSelected(0);
+      setMenu(null);
     }, report);
     return () => {
       outdated = true;
@@ -195,8 +201,44 @@ export function App() {
     }, report);
   };
 
+  const active = ordered[selected];
+  const actions = job ? [] : footerActions(active);
+  const entries = menu
+    ? menuEntries(actions, (action) => t(locale, action.label), menu.filter)
+    : [];
+
+  const closeMenu = () => {
+    setMenu(null);
+    input.current?.focus();
+  };
+
+  // The menu has its own filter field, so typing there filters the actions.
+  const onMenuKeyDown = (event: KeyboardEvent) => {
+    if (!menu) return;
+    const outcome = menuKey(
+      { key: event.key, ctrlKey: event.ctrlKey, isComposing: event.nativeEvent.isComposing },
+      menu.index,
+      entries.length,
+    );
+    if (outcome.kind !== "none") event.preventDefault();
+    // Esc must not reach the launcher, which would close.
+    if (outcome.kind !== "none") event.stopPropagation();
+    if (outcome.kind === "close") closeMenu();
+    else if (outcome.kind === "move") setMenu({ ...menu, index: outcome.index });
+    else if (outcome.kind === "run") runEntry(outcome.position);
+  };
+
+  const runEntry = (position: number) => {
+    const entry = entries[position];
+    if (active && entry) run(active, entry.choice);
+    closeMenu();
+  };
+
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Escape") {
+    if (event.ctrlKey && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      if (canOpenMenu(actions)) setMenu({ filter: "", index: 0 });
+    } else if (event.key === "Escape") {
       // The first Esc stops a command that is running; the next one closes.
       (job && !job.end ? api.cancelRun() : api.hide()).catch(report);
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -222,8 +264,9 @@ export function App() {
     }
   };
 
-  const active = ordered[selected];
-  const actions = job ? [] : footerActions(active);
+  useEffect(() => {
+    if (menu) menuInput.current?.focus();
+  }, [menu === null]);
 
   return (
     <main ref={panel} className="panel">
@@ -354,9 +397,64 @@ export function App() {
               </li>
             ))}
           </ul>
-          {/* Room for the "Actions" shortcut. */}
-          <div className="footer-end" />
+          <div className="footer-end">
+            {canOpenMenu(actions) && (
+              <button
+                type="button"
+                className="footer-button"
+                aria-haspopup="menu"
+                aria-expanded={menu !== null}
+                // Keeps the focus where it is.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => (menu ? closeMenu() : setMenu({ filter: "", index: 0 }))}
+              >
+                <span>{t(locale, "footer.actions")}</span>
+                <kbd>Ctrl</kbd>
+                <kbd>K</kbd>
+              </button>
+            )}
+          </div>
         </footer>
+      )}
+      {menu && (
+        <div className="menu" role="menu" aria-label={t(locale, "footer.actions")}>
+          <ul>
+            {entries.map((entry, position) => (
+              <li
+                key={entry.choice}
+                role="menuitem"
+                aria-selected={position === menu.index}
+                onMouseMove={() => setMenu({ ...menu, index: position })}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => runEntry(position)}
+              >
+                <span>{entry.text}</span>
+                <span className="menu-keys">
+                  {entry.action.keys.map((key) => (
+                    <kbd key={key}>{key}</kbd>
+                  ))}
+                </span>
+              </li>
+            ))}
+            {entries.length === 0 && (
+              <li className="menu-empty" role="none">
+                {t(locale, "footer.actionsEmpty")}
+              </li>
+            )}
+          </ul>
+          <input
+            ref={menuInput}
+            className="menu-filter"
+            value={menu.filter}
+            onChange={(event) => setMenu({ filter: event.target.value, index: 0 })}
+            onKeyDown={onMenuKeyDown}
+            onBlur={() => setMenu(null)}
+            placeholder={t(locale, "footer.actionsFilter")}
+            aria-label={t(locale, "footer.actionsFilter")}
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </div>
       )}
     </main>
   );
