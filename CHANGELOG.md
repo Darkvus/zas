@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Visual polish: a quick opening animation (off with reduced motion), a smoother selection, clearer headings, and a footer with the actions of the selected result and their shortcuts. A friendlier message when nothing matches.
 - Window switcher: `win` / `win chrome` brings an open window to the front.
 - System commands: `lock`, `sleep`, `restart`, `shutdown`, `sign out`, `empty recycle bin` (these ask to confirm) and `ip`.
 - Web searches: `g`, `gh`, `yt`, `so`, `maps`, `wiki`, and your own keywords in `settings.toml` (`quick_links`).

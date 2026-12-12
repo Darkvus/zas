@@ -12,6 +12,7 @@ import {
 } from "react";
 import { api, type Result, type Status } from "./api";
 import { badgeOf, describe } from "./describe";
+import { choiceOf, footerActions } from "./footer";
 import { appIconUrl } from "./icons";
 import { flatten, groupResults } from "./groups";
 import { HotkeyNotice } from "./HotkeyNotice";
@@ -45,6 +46,21 @@ function Tile({ result, title }: { result: Result; title: string }) {
     <span className="badge">{badgeOf(result, title)}</span>
   );
 }
+/** How long the panel takes to appear. */
+const OPEN_MS = 140;
+
+/** A quick fade and a slight rise, unless the system asks for less motion. */
+function playOpening(element: HTMLElement | null) {
+  if (!element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  element.animate(
+    [
+      { opacity: 0, transform: "translateY(-6px) scale(0.985)" },
+      { opacity: 1, transform: "none" },
+    ],
+    { duration: OPEN_MS, easing: "cubic-bezier(0.2, 0, 0, 1)" },
+  );
+}
+
 /** How long "Copied" stays before the launcher closes. */
 const NOTICE_MS = 900;
 
@@ -92,6 +108,7 @@ export function App() {
         setError(null);
         setDone(null);
         clearTimeout(closing.current);
+        playOpening(panel.current);
         // A command that is still running keeps the window until it ends.
         setJob((current) => (current && !current.end ? current : null));
         refresh();
@@ -189,7 +206,11 @@ export function App() {
     } else if (event.key === "Enter" && !event.nativeEvent.isComposing) {
       const result = job ? undefined : ordered[selected];
       // Ctrl, Shift and Alt choose what else to do with a project: the terminal, Claude Code, VS Code for Windows.
-      const choice = result?.kind !== "project" ? 0 : event.ctrlKey ? 1 : event.shiftKey ? 2 : event.altKey ? 3 : 0;
+      const choice = choiceOf(result, {
+        ctrl: event.ctrlKey,
+        shift: event.shiftKey,
+        alt: event.altKey,
+      });
       if (result) run(result, choice);
     } else if (event.key === "Tab" && !job) {
       // Completes a command, as in a terminal.
@@ -202,6 +223,7 @@ export function App() {
   };
 
   const active = ordered[selected];
+  const actions = job ? [] : footerActions(active);
 
   return (
     <main ref={panel} className="panel">
@@ -310,11 +332,31 @@ export function App() {
           );
         })}
       </ul>
-      {!job && active?.kind === "project" && (
-        <p className="keys">{t(locale, "project.keys")}</p>
-      )}
       {!job && query.trim() !== "" && ordered.length === 0 && (
-        <p className="empty">{t(locale, "search.empty")}</p>
+        <div className="empty" role="status">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-4-4M8.5 11h5" />
+          </svg>
+          <p className="empty-title">{t(locale, "search.empty")}</p>
+          <p className="empty-hint">{t(locale, "search.emptyHint")}</p>
+        </div>
+      )}
+      {actions.length > 0 && (
+        <footer className="footer">
+          <ul className="actions">
+            {actions.map((action, index) => (
+              <li key={action.label} className={index === 0 ? "primary" : undefined}>
+                <span>{t(locale, action.label)}</span>
+                {action.keys.map((key) => (
+                  <kbd key={key}>{key}</kbd>
+                ))}
+              </li>
+            ))}
+          </ul>
+          {/* Room for the "Actions" shortcut. */}
+          <div className="footer-end" />
+        </footer>
       )}
     </main>
   );
