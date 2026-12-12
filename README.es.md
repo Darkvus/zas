@@ -97,6 +97,19 @@ Zas. Guarda los últimos 50 textos (de hasta 20 000 caracteres) y se salta lo qu
 gestores de contraseñas marcan como privado. Pon `clipboard_history = false` en el
 archivo de configuración para desactivarlo.
 
+## Vista previa
+
+Cuando el resultado seleccionado es un proyecto, un archivo o una entrada del
+portapapeles, un panel junto a la lista muestra qué es: de un proyecto, su ruta, la
+rama, si tiene cambios sin confirmar, los últimos 5 commits y el principio del README;
+de un archivo, su tamaño, la fecha y las primeras 40 líneas si es texto (los binarios
+no muestran contenido); de una entrada del portapapeles, su texto completo. `Ctrl+I`
+apaga y enciende el panel, y el pie de la ventana muestra el atajo. La ventana es más
+ancha mientras la lista tenga algo que previsualizar. Git se ejecuta con argumentos
+fijos y sin shell (a través de `wsl.exe` en los proyectos de WSL), y los archivos solo
+se leen, nunca más de sus primeros 16 KB. Para apagar el panel del todo, pon
+`preview = false` en el archivo de ajustes.
+
 ## Comandos del sistema
 
 Escribe `lock`/`bloquear`, `sleep`/`suspender`, `reiniciar`, `apagar`, `cerrar sesión` o
@@ -144,6 +157,7 @@ language = "system" # o "en", "es"
 theme = "system"    # o "light", "dark"
 accent = "#5b4cdb"  # opcional, #RRGGBB; uno ilegible se ignora y se avisa
 backdrop = "solid"  # o "mica", "acrylic" (Windows 11 dibuja Mica; Acrylic pide Windows 10 o posterior)
+preview = true     # Ctrl+I apaga y enciende la vista previa
 ```
 
 `theme` sigue el modo claro u oscuro de Windows salvo que elijas uno. `accent` colorea

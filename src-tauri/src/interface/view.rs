@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use serde::Serialize;
-use zas_core::domain::{EntryKind, Message};
+use zas_core::domain::{format_size, EntryKind, FileContent, Message, Preview};
 
 /// Tells the UI that the language or the shortcut changed.
 pub const SETTINGS_CHANGED: &str = "settings-changed";
@@ -85,4 +85,126 @@ pub struct StatusView {
     /// Why the shortcut or the settings need the user's attention.
     pub problem: Option<MessageView>,
     pub locale: &'static str,
+    /// Whether the preview pane is on.
+    pub preview: bool,
+}
+
+/// What the preview pane shows. The dates and the text around them are the UI's.
+#[derive(Debug, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum PreviewView {
+    #[serde(rename_all = "camelCase")]
+    Project {
+        place: String,
+        path: String,
+        branch: Option<String>,
+        dirty: bool,
+        commits: Vec<String>,
+        readme: Option<String>,
+    },
+    #[serde(rename_all = "camelCase")]
+    File {
+        path: String,
+        /// Already formatted, such as `1.5 KB`.
+        size: Option<String>,
+        /// Seconds since 1970.
+        modified: Option<u64>,
+        /// `text`, `binary`, `folder` or `unreadable`.
+        content: &'static str,
+        text: Option<String>,
+        truncated: bool,
+    },
+    #[serde(rename_all = "camelCase")]
+    Clip { text: String, chars: usize },
+}
+
+impl From<Preview> for PreviewView {
+    fn from(preview: Preview) -> Self {
+        match preview {
+            Preview::Project {
+                place,
+                path,
+                branch,
+                dirty,
+                commits,
+                readme,
+            } => Self::Project {
+                place,
+                path,
+                branch,
+                dirty,
+                commits,
+                readme,
+            },
+            Preview::File {
+                path,
+                size,
+                modified,
+                content,
+            } => {
+                let (content, text, truncated) = match content {
+                    FileContent::Text { text, truncated } => ("text", Some(text), truncated),
+                    FileContent::Binary => ("binary", None, false),
+                    FileContent::Folder => ("folder", None, false),
+                    FileContent::Unreadable => ("unreadable", None, false),
+                };
+                Self::File {
+                    path,
+                    size: size.map(format_size),
+                    modified,
+                    content,
+                    text,
+                    truncated,
+                }
+            }
+            Preview::Clip { text, chars } => Self::Clip { text, chars },
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_file_preview_reaches_the_ui_with_its_size_written_out() {
+        let view = PreviewView::from(Preview::File {
+            path: "C:\\a.txt".into(),
+            size: Some(1536),
+            modified: Some(5),
+            content: FileContent::Text {
+                text: "hi".into(),
+                truncated: true,
+            },
+        });
+        let PreviewView::File {
+            size,
+            content,
+            text,
+            truncated,
+            ..
+        } = view
+        else {
+            panic!("file expected");
+        };
+        assert_eq!(size.as_deref(), Some("1.5 KB"));
+        assert_eq!(
+            (content, text.as_deref(), truncated),
+            ("text", Some("hi"), true)
+        );
+    }
+
+    #[test]
+    fn a_binary_file_has_no_text() {
+        let view = PreviewView::from(Preview::File {
+            path: "x".into(),
+            size: None,
+            modified: None,
+            content: FileContent::Binary,
+        });
+        let PreviewView::File { content, text, .. } = view else {
+            panic!("file expected");
+        };
+        assert_eq!((content, text), ("binary", None));
+    }
 }

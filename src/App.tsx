@@ -19,10 +19,10 @@ import { flatten, groupResults } from "./groups";
 import { HotkeyNotice } from "./HotkeyNotice";
 import { type Key, type Message, t, toMessage } from "./i18n";
 import { appendChunk, type Job } from "./job";
+import { PreviewPane } from "./PreviewPane";
+import { PREVIEW_DELAY_MS, type PreviewData, previewable, WIDE_WIDTH, windowWidth } from "./preview";
 import { moveSelection } from "./selection";
 import { applyTheme } from "./theme";
-
-const WIDTH = 680;
 
 /** The icon of an application; its first letter shows until the icon arrives, or if it never does. */
 function Tile({ result, title }: { result: Result; title: string }) {
@@ -89,6 +89,8 @@ export function App() {
   const panel = useRef<HTMLElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const menuInput = useRef<HTMLInputElement>(null);
+  // What the preview pane shows, for the result it was asked for.
+  const [preview, setPreview] = useState<{ id: string; data: PreviewData | null } | null>(null);
   // The actions menu (Ctrl+K): null while closed.
   const [menu, setMenu] = useState<{ filter: string; index: number } | null>(null);
 
@@ -162,17 +164,27 @@ export function App() {
     };
   }, [query, report]);
 
-  // The window is exactly as tall as its content.
+  // In the order they are shown, which is not always the order they were found.
+  const groups = useMemo(() => groupResults(results), [results]);
+  const ordered = useMemo(() => flatten(groups), [groups]);
+
+  // The pane is there while any result can be previewed, so the width does not
+  // jump as the selection moves; a command's output has the whole window.
+  const previewing = status?.preview === true && !job;
+  const width = windowWidth(previewing, ordered);
+
+  // The window is exactly as tall as its content, and as wide as the layout needs.
+  // Observing again after a change of width sets the size once more.
   useLayoutEffect(() => {
     const element = panel.current;
     if (!element) return;
     const observer = new ResizeObserver(() => {
-      const size = new LogicalSize(WIDTH, element.offsetHeight);
+      const size = new LogicalSize(width, element.offsetHeight);
       getCurrentWindow().setSize(size).catch(report);
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [report]);
+  }, [report, width]);
 
   // The arrow keys can go past the visible part of a long list.
   useEffect(() => {
@@ -184,10 +196,6 @@ export function App() {
     const element = log.current;
     if (element) element.scrollTop = element.scrollHeight;
   }, [job?.chunks, job?.end]);
-
-  // In the order they are shown, which is not always the order they were found.
-  const groups = useMemo(() => groupResults(results), [results]);
-  const ordered = useMemo(() => flatten(groups), [groups]);
 
   const run = (result: Result, choice = 0) => {
     setError(null);
@@ -207,6 +215,28 @@ export function App() {
   };
 
   const active = ordered[selected];
+  const previewId = previewing && previewable(active) ? active?.id : undefined;
+
+  // Asked for once the selection rests, and an answer for a result that is no
+  // longer selected is dropped.
+  useEffect(() => {
+    if (!previewId) {
+      setPreview(null);
+      return;
+    }
+    let outdated = false;
+    const timer = setTimeout(() => {
+      api.preview(previewId).then(
+        (data) => !outdated && setPreview({ id: previewId, data }),
+        () => !outdated && setPreview({ id: previewId, data: null }),
+      );
+    }, PREVIEW_DELAY_MS);
+    return () => {
+      outdated = true;
+      clearTimeout(timer);
+    };
+  }, [previewId]);
+
   const actions = job ? [] : footerActions(active);
   const entries = menu
     ? menuEntries(actions, (action) => t(locale, action.label), menu.filter)
@@ -240,7 +270,11 @@ export function App() {
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.ctrlKey && event.key.toLowerCase() === "k") {
+    if (event.ctrlKey && event.key.toLowerCase() === "i") {
+      // Toggles the preview pane, and remembers it.
+      event.preventDefault();
+      if (status) api.setPreview(!status.preview).then(setStatus, report);
+    } else if (event.ctrlKey && event.key.toLowerCase() === "k") {
       event.preventDefault();
       if (canOpenMenu(actions)) setMenu({ filter: "", index: 0 });
     } else if (event.key === "Escape") {
@@ -339,6 +373,7 @@ export function App() {
           </pre>
         </section>
       )}
+      <div className={width === WIDE_WIDTH ? "body wide" : "body"}>
       <ul
         id="results"
         className="results"
@@ -380,6 +415,10 @@ export function App() {
           );
         })}
       </ul>
+      {previewing && width === WIDE_WIDTH && (
+        <PreviewPane locale={locale} data={!previewId ? null : preview?.id === previewId ? preview.data : undefined} />
+      )}
+      </div>
       {!job && query.trim() !== "" && ordered.length === 0 && (
         <div className="empty" role="status">
           <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
@@ -403,6 +442,20 @@ export function App() {
             ))}
           </ul>
           <div className="footer-end">
+            {previewable(active) && (
+              <button
+                type="button"
+                className="footer-button"
+                aria-pressed={status?.preview === true}
+                // Keeps the focus where it is.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => status && api.setPreview(!status.preview).then(setStatus, report)}
+              >
+                <span>{t(locale, "footer.preview")}</span>
+                <kbd>Ctrl</kbd>
+                <kbd>I</kbd>
+              </button>
+            )}
             {canOpenMenu(actions) && (
               <button
                 type="button"

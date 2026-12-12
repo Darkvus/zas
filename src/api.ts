@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Locale, Message } from "./i18n";
+import type { PreviewData } from "./preview";
 import type { Theme } from "./theme";
 
 export interface Result {
@@ -25,6 +26,8 @@ export interface Status {
   problem: Message | null;
   locale: Locale;
   theme: Theme;
+  /** Whether the preview pane is on. */
+  preview: boolean;
 }
 
 /** What the settings window shows. */
@@ -48,6 +51,9 @@ export const api = {
   /** `choice` 0 is the result's own action; 1 and up are its alternatives. */
   run: (id: string, choice = 0) => invoke<Ran>("run", { id, choice }),
   hide: () => invoke<void>("hide"),
+  /** Null when the result has nothing to preview. */
+  preview: (id: string) => invoke<PreviewData | null>("preview", { id }),
+  setPreview: (enabled: boolean) => invoke<Status>("set_preview", { enabled }),
   cancelRun: () => invoke<void>("cancel_run"),
   status: () => invoke<Status>("status"),
   setHotkey: (shortcut: string) => invoke<Status>("set_hotkey", { shortcut }),

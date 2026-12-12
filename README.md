@@ -93,6 +93,18 @@ nothing is written to disk and it is gone when Zas quits. It keeps the last 50 t
 (not longer than 20,000 characters) and skips what password managers mark as private.
 Set `clipboard_history = false` in the settings file to turn it off.
 
+## Preview
+
+When the selected result is a project, a file or a clipboard entry, a pane beside the
+list shows what it is: for a project its path, branch, whether it has uncommitted
+changes, the last 5 commits and the top of its README; for a file its size, date and
+the first 40 lines if it is text (binary files show no content); for a clipboard entry
+its full text. `Ctrl+I` turns the pane off and on, and the footer shows the shortcut.
+The window is wider while the list has something to preview. Git runs with fixed
+arguments and without a shell (through `wsl.exe` for WSL projects), and files are only
+read, never more than their first 16 KB. Turn the pane off for good with
+`preview = false` in the settings file.
+
 ## System commands
 
 Type `lock`, `sleep`, `restart`, `shutdown`, `sign out` or `empty recycle bin`. Locking
@@ -139,6 +151,7 @@ language = "system" # or "en", "es"
 theme = "system"    # or "light", "dark"
 accent = "#5b4cdb"  # optional, #RRGGBB; one that cannot be read is ignored and reported
 backdrop = "solid"  # or "mica", "acrylic" (Windows 11 draws Mica; Acrylic needs Windows 10 or later)
+preview = true     # Ctrl+I turns the preview pane off and on
 ```
 
 `theme` follows the Windows light or dark mode unless you choose one. `accent` colours
