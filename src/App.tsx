@@ -20,6 +20,7 @@ import { HotkeyNotice } from "./HotkeyNotice";
 import { type Key, type Message, t, toMessage } from "./i18n";
 import { appendChunk, type Job } from "./job";
 import { moveSelection } from "./selection";
+import { applyTheme } from "./theme";
 
 const WIDTH = 680;
 
@@ -98,6 +99,10 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
+
+  useEffect(() => {
+    if (status) applyTheme(status.theme);
+  }, [status]);
 
   // Start afresh every time the launcher opens.
   useEffect(() => {

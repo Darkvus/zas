@@ -5,7 +5,7 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use zas_core::domain::{LanguagePreference, Message};
+use zas_core::domain::{Backdrop, LanguagePreference, Message, ThemePreference};
 
 pub const DEFAULT_HOTKEY: &str = "Win+Space";
 pub const DEFAULT_CAPTURE_HOTKEY: &str = "PrintScreen";
@@ -34,6 +34,16 @@ pub struct Settings {
     /// Folders of Windows searched for git projects. `%NAME%` is an environment
     /// variable.
     pub windows_project_roots: Vec<String>,
+    /// `system`, `light` or `dark`.
+    #[serde(with = "theme")]
+    pub theme: ThemePreference,
+    /// `#RRGGBB`, kept as written: one that cannot be read is ignored and reported,
+    /// not a reason to refuse the whole file.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub accent: Option<String>,
+    /// `solid`, `mica` or `acrylic`.
+    #[serde(with = "backdrop")]
+    pub backdrop: Backdrop,
 }
 
 impl Default for Settings {
@@ -55,6 +65,9 @@ impl Default for Settings {
             windows_project_roots: zas_core::application::DEFAULT_WINDOWS_ROOTS
                 .map(String::from)
                 .into(),
+            theme: ThemePreference::System,
+            accent: None,
+            backdrop: Backdrop::Solid,
         }
     }
 }
@@ -106,6 +119,47 @@ mod language {
         let text = String::deserialize(deserializer)?;
         LanguagePreference::parse(&text).ok_or_else(|| {
             D::Error::custom(format!("language must be system, en or es, not {text:?}"))
+        })
+    }
+}
+
+mod theme {
+    use serde::de::Error;
+    use serde::{Deserialize, Deserializer, Serializer};
+    use zas_core::domain::ThemePreference;
+
+    pub fn serialize<S: Serializer>(
+        value: &ThemePreference,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(value.as_str())
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<ThemePreference, D::Error> {
+        let text = String::deserialize(deserializer)?;
+        ThemePreference::parse(&text).ok_or_else(|| {
+            D::Error::custom(format!("theme must be system, light or dark, not {text:?}"))
+        })
+    }
+}
+
+mod backdrop {
+    use serde::de::Error;
+    use serde::{Deserialize, Deserializer, Serializer};
+    use zas_core::domain::Backdrop;
+
+    pub fn serialize<S: Serializer>(value: &Backdrop, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(value.as_str())
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Backdrop, D::Error> {
+        let text = String::deserialize(deserializer)?;
+        Backdrop::parse(&text).ok_or_else(|| {
+            D::Error::custom(format!(
+                "backdrop must be solid, mica or acrylic, not {text:?}"
+            ))
         })
     }
 }
@@ -207,6 +261,9 @@ mod tests {
             check_updates: true,
             clipboard_history: false,
             windows_project_roots: vec!["%USERPROFILE%\\code".into()],
+            theme: ThemePreference::Dark,
+            accent: Some("#ff8800".into()),
+            backdrop: Backdrop::Mica,
             quick_links: vec![QuickLinkSetting {
                 keyword: "d".into(),
                 name: "Docs".into(),
@@ -224,6 +281,33 @@ mod tests {
         fs::create_dir_all(&temp.0).unwrap();
         fs::write(store.path(), "hotkey = 'Win+Space'").unwrap();
         assert_eq!(store.load(), Ok(Settings::default()));
+    }
+
+    #[test]
+    fn reads_the_look_from_the_file() {
+        let temp = Temp::new("look");
+        let store = SettingsStore::new(&temp.0);
+        fs::create_dir_all(&temp.0).unwrap();
+        fs::write(
+            store.path(),
+            "theme = 'light'\naccent = '#12ab34'\nbackdrop = 'acrylic'",
+        )
+        .unwrap();
+        let settings = store.load().unwrap();
+        assert_eq!(settings.theme, ThemePreference::Light);
+        assert_eq!(settings.accent.as_deref(), Some("#12ab34"));
+        assert_eq!(settings.backdrop, Backdrop::Acrylic);
+    }
+
+    #[test]
+    fn rejects_an_unknown_theme_or_backdrop() {
+        let temp = Temp::new("badlook");
+        let store = SettingsStore::new(&temp.0);
+        fs::create_dir_all(&temp.0).unwrap();
+        for text in ["theme = 'sepia'", "backdrop = 'glass'"] {
+            fs::write(store.path(), text).unwrap();
+            assert_eq!(store.load().unwrap_err().key, "error.settingsInvalid");
+        }
     }
 
     #[test]

@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use zas_core::domain::{Locale, Message};
+use zas_core::domain::{Accent, Locale, Message};
 
 use crate::infrastructure::settings::{Settings, SettingsStore};
 
@@ -20,7 +20,10 @@ impl Preferences {
     /// reason is kept so the window can show it.
     pub fn load(store: SettingsStore) -> Self {
         let (settings, load_problem) = match store.load() {
-            Ok(settings) => (settings, None),
+            Ok(settings) => {
+                let problem = accent_problem(&settings, store.path());
+                (settings, problem)
+            }
             Err(problem) => (Settings::default(), Some(problem)),
         };
         Self {
@@ -29,6 +32,11 @@ impl Preferences {
             current: Mutex::new(settings),
             load_problem,
         }
+    }
+
+    /// The accent colour, if one is set and can be read.
+    pub fn accent(&self) -> Option<Accent> {
+        self.lock().accent.as_deref().and_then(Accent::parse)
     }
 
     pub fn settings(&self) -> Settings {
@@ -62,5 +70,32 @@ impl Preferences {
     fn lock(&self) -> MutexGuard<'_, Settings> {
         // The settings are replaced as a whole.
         self.current.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// An accent that is not `#RRGGBB` is ignored; this tells the user why.
+fn accent_problem(settings: &Settings, path: &Path) -> Option<Message> {
+    let text = settings.accent.as_deref()?;
+    Accent::parse(text).is_none().then(|| {
+        Message::new("error.accentInvalid")
+            .with("path", path.display())
+            .with("value", text)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_unreadable_accent_is_reported() {
+        let path = Path::new("settings.toml");
+        let mut settings = Settings::default();
+        assert_eq!(accent_problem(&settings, path), None);
+        settings.accent = Some("#12ab34".into());
+        assert_eq!(accent_problem(&settings, path), None);
+        settings.accent = Some("purple".into());
+        let problem = accent_problem(&settings, path).unwrap();
+        assert_eq!(problem.key, "error.accentInvalid");
     }
 }

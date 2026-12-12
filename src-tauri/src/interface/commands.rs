@@ -96,6 +96,7 @@ pub fn set_hotkey(
 fn view_of(hotkey: &Hotkey, preferences: &Preferences) -> StatusView {
     let status = hotkey.status();
     StatusView {
+        theme: super::appearance::view(preferences),
         hotkey: status.hotkey,
         problem: status.problem.map(MessageView::from),
         locale: preferences.locale().tag(),

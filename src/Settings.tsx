@@ -1,8 +1,9 @@
 import { listen } from "@tauri-apps/api/event";
 import { type KeyboardEvent, useCallback, useEffect, useState } from "react";
-import { api, type Settings as Values } from "./api";
+import { api, type Settings as Values, type Status } from "./api";
 import { type Locale, type Message, t, toMessage } from "./i18n";
 import { shortcutFromEvent } from "./shortcut";
+import { applyTheme } from "./theme";
 
 interface KeysProps {
   locale: Locale;
@@ -55,11 +56,15 @@ export function Settings() {
   const [locale, setLocale] = useState<Locale>("en");
   const [error, setError] = useState<Message | null>(null);
 
+  const showStatus = useCallback((status: Status) => {
+    setLocale(status.locale);
+    applyTheme(status.theme);
+  }, []);
   const report = useCallback((reason: unknown) => setError(toMessage(reason)), []);
   const load = useCallback(() => {
     api.settings().then(setValues, report);
-    api.status().then((status) => setLocale(status.locale), report);
-  }, [report]);
+    api.status().then(showStatus, report);
+  }, [report, showStatus]);
 
   useEffect(() => {
     load();
@@ -79,7 +84,7 @@ export function Settings() {
     setError(null);
     apply.then((now) => {
       setValues(now);
-      api.status().then((status) => setLocale(status.locale), report);
+      api.status().then(showStatus, report);
     }, report);
   };
 
@@ -163,6 +168,54 @@ export function Settings() {
         {t(locale, "settings.checkUpdates")}
       </label>
       <p className="help">{t(locale, "settings.checkUpdatesHelp")}</p>
+
+      <div className="field">
+        <label htmlFor="theme">{t(locale, "settings.theme")}</label>
+        <div className="row">
+          <select
+            id="theme"
+            value={values.theme.theme}
+            onChange={(event) => change(api.setTheme(event.target.value))}
+          >
+            <option value="system">{t(locale, "settings.themeSystem")}</option>
+            <option value="light">{t(locale, "settings.themeLight")}</option>
+            <option value="dark">{t(locale, "settings.themeDark")}</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="field">
+        <label htmlFor="accent">{t(locale, "settings.accent")}</label>
+        <div className="row">
+          <input
+            id="accent"
+            type="color"
+            value={values.theme.accent ?? "#5b4cdb"}
+            onChange={(event) => change(api.setAccent(event.target.value))}
+          />
+          {values.accentText && (
+            <button type="button" onClick={() => change(api.setAccent(""))}>
+              {t(locale, "settings.accentReset")}
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="field">
+        <label htmlFor="backdrop">{t(locale, "settings.backdrop")}</label>
+        <div className="row">
+          <select
+            id="backdrop"
+            value={values.theme.backdrop}
+            onChange={(event) => change(api.setBackdrop(event.target.value))}
+          >
+            <option value="solid">{t(locale, "settings.backdropSolid")}</option>
+            <option value="mica">{t(locale, "settings.backdropMica")}</option>
+            <option value="acrylic">{t(locale, "settings.backdropAcrylic")}</option>
+          </select>
+        </div>
+        <p className="help">{t(locale, "settings.backdropHelp")}</p>
+      </div>
 
       <div className="field">
         <label htmlFor="editor">{t(locale, "settings.commands")}</label>

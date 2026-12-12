@@ -136,7 +136,15 @@ for you. Edits made by hand apply on the next start:
 ```toml
 hotkey = "Win+Space"
 language = "system" # or "en", "es"
+theme = "system"    # or "light", "dark"
+accent = "#5b4cdb"  # optional, #RRGGBB; one that cannot be read is ignored and reported
+backdrop = "solid"  # or "mica", "acrylic" (Windows 11 draws Mica; Acrylic needs Windows 10 or later)
 ```
+
+`theme` follows the Windows light or dark mode unless you choose one. `accent` colours
+the selection and the buttons, and Zas picks the text colour that reads best on it.
+`mica` and `acrylic` let the desktop show through the launcher; if Windows cannot draw
+the effect, the panel stays solid. The settings window has all three.
 
 ### About `Win+Space`
 
