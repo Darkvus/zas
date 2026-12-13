@@ -126,6 +126,14 @@ shows a "Check your snippets file" result that opens the file. `Ctrl+Enter` send
 run as administrator; the text is then still on the clipboard. See
 [`examples/snippets.toml`](examples/snippets.toml).
 
+## Emoji and symbols
+
+Type `emoji heart` or `:heart` to find emoji and symbols (arrows, math, currency, `—`, `…`,
+`™`, `©`, `⌘`, `⌥`, `⇧`) by name, in English or Spanish (`:corazón`, `:flecha`). `Enter`
+copies the glyph; `Ctrl+Enter` copies it and pastes it into the window you were using. The
+ones you pick often move up. The names (about 2,000 symbols) are bundled with the app and
+come from the Unicode CLDR annotations, so nothing is downloaded.
+
 ## Preview
 
 When the selected result is a project, a file or a clipboard entry, a pane beside the

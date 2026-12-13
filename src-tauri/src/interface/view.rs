@@ -52,6 +52,7 @@ pub fn kind_name(kind: EntryKind) -> &'static str {
         EntryKind::File => "file",
         EntryKind::Clip => "clip",
         EntryKind::Snippet => "snippet",
+        EntryKind::Emoji => "emoji",
         EntryKind::Calculation => "calculation",
     }
 }

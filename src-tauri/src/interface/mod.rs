@@ -24,9 +24,9 @@ use tauri::{AppHandle, DeviceEventFilter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 use zas_core::application::{
     windows_projects, ActionRouter, AppCatalog, Builtin, Calculator, ClipboardHistory,
-    ClipboardSource, ConvertSource, CurrencyRates, FileSource, Launcher, PortSource, Previewer,
-    ProjectCatalog, ProjectScanner, SystemSource, UpdateNotice, UpdateSource, Usage, WebSource,
-    WindowSource, DEFAULT_ROOTS, DEFAULT_WINDOWS_ROOTS,
+    ClipboardSource, ConvertSource, CurrencyRates, EmojiSource, FileSource, Launcher, PortSource,
+    Previewer, ProjectCatalog, ProjectScanner, SystemSource, UpdateNotice, UpdateSource, Usage,
+    WebSource, WindowSource, DEFAULT_ROOTS, DEFAULT_WINDOWS_ROOTS,
 };
 use zas_core::infrastructure::{find_git_folders, StdExecutor, StdFiles};
 
@@ -125,6 +125,7 @@ pub fn run() -> tauri::Result<()> {
                     vec![
                         Arc::new(Calculator),
                         Arc::new(ConvertSource::new(Arc::new(Desktop), rates)),
+                        Arc::new(EmojiSource::bundled()),
                         catalog,
                         projects,
                         Arc::new(PortSource::new(Arc::new(StdExecutor))),

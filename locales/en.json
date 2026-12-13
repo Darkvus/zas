@@ -62,6 +62,8 @@
   "footer.actionsEmpty": "No matching actions",
   "footer.actionsFilter": "Filter actions",
   "footer.complete": "Complete",
+  "footer.copyPath": "Copy path",
+  "footer.copyUrl": "Copy address",
   "footer.copy": "Copy",
   "footer.open": "Open",
   "footer.paste": "Paste",
@@ -189,5 +191,7 @@
   "tray.quit": "Quit",
   "tray.settings": "Settings",
   "update.available": "Zas {{version}} is available",
-  "update.hint": "You have {{current}} · Enter opens the download page"
+  "update.hint": "You have {{current}} · Enter opens the download page",
+  "result.emoji": "Emoji · Enter copies it",
+  "section.emoji": "Emoji and symbols"
 }

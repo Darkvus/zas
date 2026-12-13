@@ -103,6 +103,8 @@ pub enum EntryKind {
     Clip,
     /// A text kept under a keyword, from `snippets.toml`.
     Snippet,
+    /// An emoji or a symbol, found by name.
+    Emoji,
     /// The answer to a sum typed in the search box.
     Calculation,
 }

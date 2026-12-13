@@ -27,8 +27,15 @@ export function footerActions(result: Result | undefined): FooterAction[] {
         { label: "footer.projectWindows", keys: ["Alt", ENTER] },
       ];
     case "keyword":
-      return [{ label: "footer.complete", keys: ["Tab"] }];
+      // A web search is opened, not completed; Ctrl+Enter copies its address.
+      return isWebSearch(result)
+        ? [
+            { label: "footer.open", keys: [ENTER] },
+            { label: "footer.copyUrl", keys: ["Ctrl", ENTER] },
+          ]
+        : [{ label: "footer.complete", keys: ["Tab"] }];
     case "snippet":
+    case "emoji":
       return [
         { label: "footer.copy", keys: [ENTER] },
         { label: "footer.paste", keys: ["Ctrl", ENTER] },
@@ -42,10 +49,24 @@ export function footerActions(result: Result | undefined): FooterAction[] {
       return [{ label: "footer.stop", keys: [ENTER] }];
     case "script":
       return [{ label: "footer.run", keys: [ENTER] }];
-    case "application":
     case "file":
+      return [
+        { label: "footer.open", keys: [ENTER] },
+        { label: "footer.copyPath", keys: ["Ctrl", ENTER] },
+      ];
+    case "application":
       return [{ label: "footer.open", keys: [ENTER] }];
   }
+}
+
+/** A result of `g rust` and the like: its alternative copies the address. */
+export function isWebSearch(result: Result | undefined): boolean {
+  return result?.kind === "keyword" && result.id.startsWith("web:");
+}
+
+/** Whether Tab completes the result, as for a command. */
+export function completes(result: Result | undefined): result is Result {
+  return result?.kind === "keyword" && !isWebSearch(result);
 }
 
 /** Which way of opening a project the modifiers of an Enter press choose. */
@@ -53,7 +74,11 @@ export function choiceOf(
   result: Result | undefined,
   modifiers: { ctrl: boolean; shift: boolean; alt: boolean },
 ): number {
-  if (result?.kind === "snippet") return modifiers.ctrl ? 1 : 0;
+  // These have one alternative, chosen with Ctrl: paste the text, copy the path or the address.
+  if (result?.kind === "snippet" ||
+    result?.kind === "emoji" || result?.kind === "file" || isWebSearch(result)) {
+    return modifiers.ctrl ? 1 : 0;
+  }
   if (result?.kind !== "project") return 0;
   return modifiers.ctrl ? 1 : modifiers.shift ? 2 : modifiers.alt ? 3 : 0;
 }
