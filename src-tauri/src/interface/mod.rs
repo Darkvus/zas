@@ -3,6 +3,7 @@
 mod appearance;
 mod capture;
 mod commands;
+mod currency;
 mod hotkey;
 mod icons;
 mod preferences;
@@ -23,9 +24,9 @@ use tauri::{AppHandle, DeviceEventFilter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 use zas_core::application::{
     windows_projects, ActionRouter, AppCatalog, Builtin, Calculator, ClipboardHistory,
-    ClipboardSource, FileSource, Launcher, PortSource, Previewer, ProjectCatalog, ProjectScanner,
-    SystemSource, UpdateNotice, UpdateSource, Usage, WebSource, WindowSource, DEFAULT_ROOTS,
-    DEFAULT_WINDOWS_ROOTS,
+    ClipboardSource, ConvertSource, CurrencyRates, FileSource, Launcher, PortSource, Previewer,
+    ProjectCatalog, ProjectScanner, SystemSource, UpdateNotice, UpdateSource, Usage, WebSource,
+    WindowSource, DEFAULT_ROOTS, DEFAULT_WINDOWS_ROOTS,
 };
 use zas_core::infrastructure::{find_git_folders, StdExecutor, StdFiles};
 
@@ -33,6 +34,7 @@ use crate::infrastructure::apps::installed_apps;
 use crate::infrastructure::clipboard_watch;
 use crate::infrastructure::open_windows;
 use crate::infrastructure::settings::SettingsStore;
+use crate::infrastructure::snippets::Desktop;
 use preferences::Preferences;
 
 /// How often the list of applications is read again.
@@ -70,6 +72,7 @@ pub fn run() -> tauri::Result<()> {
             settings_window::set_language,
             settings_window::set_autostart,
             settings_window::set_check_updates,
+            settings_window::set_currency_rates,
             settings_window::open_commands_folder,
             settings_window::edit_commands,
             settings_window::set_editor,
@@ -115,10 +118,13 @@ pub fn run() -> tauri::Result<()> {
             app.manage(Arc::clone(&history));
             let notice = Arc::new(UpdateNotice::default());
             app.manage(updates::start(app.handle(), Arc::clone(&notice)));
+            let rates = Arc::new(CurrencyRates::default());
+            app.manage(currency::start(app.handle(), Arc::clone(&rates)));
             app.manage(
                 Launcher::new(
                     vec![
                         Arc::new(Calculator),
+                        Arc::new(ConvertSource::new(Arc::new(Desktop), rates)),
                         catalog,
                         projects,
                         Arc::new(PortSource::new(Arc::new(StdExecutor))),
@@ -154,6 +160,9 @@ pub fn run() -> tauri::Result<()> {
             // The settings exist now: the first check, if the user turned it on.
             if let Some(checker) = app.try_state::<updates::Checker>() {
                 checker.check_now();
+            }
+            if let Some(worker) = app.try_state::<currency::Worker>() {
+                worker.refresh_now();
             }
             app.manage(hotkey);
             tray::create(app)?;

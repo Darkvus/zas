@@ -37,7 +37,7 @@ From WSL, put `scripts/windows.sh` in place of `cargo` for the last two.
 - No text for the user in the code: add a key to `locales/`.
 - The UI sends the id of a result back, never a command or a path.
 - Never build a shell command from what the user types.
-- No telemetry and no network requests from the app.
+- No telemetry. No network requests from the app except the two opt-in ones (the update check and the currency rates), both through `curl.exe`.
 - Add a dependency only when it earns its maintenance cost, and say why.
 - If you could not check a Windows behaviour on Windows, say so and open the pull
   request as a draft.

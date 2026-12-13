@@ -54,6 +54,7 @@ pub struct SettingsView {
     language: &'static str,
     autostart: bool,
     check_updates: bool,
+    currency_rates: bool,
     theme: ThemeView,
     /// The accent as written in the file, even when it cannot be read.
     accent_text: Option<String>,
@@ -74,6 +75,7 @@ fn view(app: &AppHandle) -> SettingsView {
         language: settings.language.as_str(),
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         check_updates: settings.check_updates,
+        currency_rates: settings.currency_rates,
         theme: appearance::view(&app.state::<Preferences>()),
         accent_text: settings.accent,
         editor: settings.editor,
@@ -129,6 +131,21 @@ pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<SettingsView, Mess
         manager.disable()
     };
     changed.map_err(|error| Message::new("error.unexpected").with("reason", error))?;
+    announce(&app);
+    Ok(view(&app))
+}
+
+#[tauri::command]
+pub fn set_currency_rates(
+    app: AppHandle,
+    preferences: State<'_, Preferences>,
+    enabled: bool,
+) -> Result<SettingsView, MessageView> {
+    preferences.update(|settings| settings.currency_rates = enabled)?;
+    // Turning it on fetches now; turning it off forgets the rates.
+    if let Some(worker) = app.try_state::<super::currency::Worker>() {
+        worker.refresh_now();
+    }
     announce(&app);
     Ok(view(&app))
 }

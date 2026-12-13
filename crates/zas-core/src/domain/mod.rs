@@ -1,4 +1,7 @@
 mod calc;
+mod convert;
+mod currency;
+mod dates;
 mod entry;
 mod locale;
 mod matching;
@@ -13,6 +16,9 @@ mod theme;
 mod win_space;
 
 pub use calc::{calculate, format_number};
+pub use convert::{convert_units, parse_request, Conversion, Request};
+pub use currency::{parse_currency_query, parse_rates, CurrencyQuery, RateTable};
+pub use dates::{answer as answer_date, is_bare_word as is_date_word, DateAnswer};
 pub use entry::{Action, Entry, EntryKind, ResultId};
 pub use locale::{LanguagePreference, Locale};
 pub use matching::{match_score, normalize, Score};

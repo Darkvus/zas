@@ -29,6 +29,10 @@ pub struct Settings {
     /// Ask GitHub once a day whether a newer release exists. Off until the user
     /// turns it on: it is the only request to the network.
     pub check_updates: bool,
+    /// Download the European Central Bank's exchange rates once a day, so that
+    /// `20 usd to eur` works. Off until the user turns it on: with the update check
+    /// it is the only request to the network.
+    pub currency_rates: bool,
     /// Remember what is copied, in memory only, so that `clip` can find it.
     pub clipboard_history: bool,
     /// Show a preview of the selected project, file or clipboard entry beside the
@@ -60,6 +64,7 @@ impl Default for Settings {
                 .map(String::from)
                 .into(),
             check_updates: false,
+            currency_rates: false,
             quick_links: zas_core::application::default_links()
                 .into_iter()
                 .map(QuickLinkSetting::from)
@@ -263,6 +268,7 @@ mod tests {
             language: LanguagePreference::Fixed(Locale::Es),
             project_roots: vec!["~/code".into()],
             check_updates: true,
+            currency_rates: true,
             clipboard_history: false,
             preview: false,
             windows_project_roots: vec!["%USERPROFILE%\\code".into()],

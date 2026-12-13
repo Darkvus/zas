@@ -169,6 +169,16 @@ export function Settings() {
       </label>
       <p className="help">{t(locale, "settings.checkUpdatesHelp")}</p>
 
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={values.currencyRates}
+          onChange={(event) => change(api.setCurrencyRates(event.target.checked))}
+        />
+        {t(locale, "settings.currencyRates")}
+      </label>
+      <p className="help">{t(locale, "settings.currencyRatesHelp")}</p>
+
       <div className="field">
         <label htmlFor="theme">{t(locale, "settings.theme")}</label>
         <div className="row">
