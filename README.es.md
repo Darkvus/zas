@@ -141,7 +141,15 @@ ajustes por ti. Los cambios hechos a mano se aplican al volver a arrancar:
 ```toml
 hotkey = "Win+Space"
 language = "system" # o "en", "es"
+theme = "system"    # o "light", "dark"
+accent = "#5b4cdb"  # opcional, #RRGGBB; uno ilegible se ignora y se avisa
+backdrop = "solid"  # o "mica", "acrylic" (Windows 11 dibuja Mica; Acrylic pide Windows 10 o posterior)
 ```
+
+`theme` sigue el modo claro u oscuro de Windows salvo que elijas uno. `accent` colorea
+la selección y los botones, y Zas elige el color de texto que mejor se lee encima.
+`mica` y `acrylic` dejan ver el escritorio a través del lanzador; si Windows no puede
+dibujar el efecto, el panel se queda sólido. La ventana de ajustes tiene los tres.
 
 ### Sobre `Win+Espacio`
 

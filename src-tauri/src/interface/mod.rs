@@ -1,5 +1,6 @@
 //! Everything the user touches: commands for the UI, hotkey, tray and window.
 
+mod appearance;
 mod capture;
 mod commands;
 mod hotkey;
@@ -69,6 +70,9 @@ pub fn run() -> tauri::Result<()> {
             settings_window::open_commands_folder,
             settings_window::edit_commands,
             settings_window::set_editor,
+            settings_window::set_theme,
+            settings_window::set_accent,
+            settings_window::set_backdrop,
             settings_window::open_settings_file,
             capture::take_screenshot,
             capture::capture_show,
@@ -136,6 +140,7 @@ pub fn run() -> tauri::Result<()> {
             ));
             capture::register(app.handle());
             app.manage(preferences);
+            appearance::apply_backdrop(app.handle());
             // The settings exist now: the first check, if the user turned it on.
             if let Some(checker) = app.try_state::<updates::Checker>() {
                 checker.check_now();

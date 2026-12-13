@@ -7,6 +7,7 @@ mod port;
 mod project;
 mod script;
 mod system;
+mod theme;
 mod win_space;
 
 pub use calc::{calculate, format_number};
@@ -23,4 +24,5 @@ pub use script::{
     parse_output, Mode, ProcessSpec, Runtime, ScriptCommand, ScriptItem, PROTOCOL_VERSION,
 };
 pub use system::SystemCommand;
+pub use theme::{Accent, Backdrop, ThemePreference};
 pub use win_space::{is_win_space, Modifiers, Verdict, WinSpace};

@@ -5,13 +5,13 @@ use std::process::Command;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_autostart::ManagerExt;
-use zas_core::domain::{LanguagePreference, Message};
+use zas_core::domain::{Accent, Backdrop, LanguagePreference, Message, ThemePreference};
 
 use super::hotkey::Hotkey;
 use super::preferences::Preferences;
 use super::scripts::Commands;
-use super::view::{MessageView, SETTINGS_CHANGED};
-use super::{capture, tray};
+use super::view::{MessageView, ThemeView, SETTINGS_CHANGED};
+use super::{appearance, capture, tray};
 use crate::infrastructure::editors;
 
 const LABEL: &str = "settings";
@@ -54,6 +54,9 @@ pub struct SettingsView {
     language: &'static str,
     autostart: bool,
     check_updates: bool,
+    theme: ThemeView,
+    /// The accent as written in the file, even when it cannot be read.
+    accent_text: Option<String>,
     /// The id chosen, or `auto`.
     editor: String,
     /// The ones installed, for the user to choose from.
@@ -71,6 +74,8 @@ fn view(app: &AppHandle) -> SettingsView {
         language: settings.language.as_str(),
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         check_updates: settings.check_updates,
+        theme: appearance::view(&app.state::<Preferences>()),
+        accent_text: settings.accent,
         editor: settings.editor,
         editors: editors::detect()
             .into_iter()
@@ -132,6 +137,55 @@ pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<SettingsView, Mess
 pub fn set_check_updates(app: AppHandle, enabled: bool) -> Result<SettingsView, MessageView> {
     tray::set_check_updates(&app, enabled)?;
     Ok(view(&app))
+}
+
+#[tauri::command]
+pub fn set_theme(
+    app: AppHandle,
+    preferences: State<'_, Preferences>,
+    theme: String,
+) -> Result<SettingsView, MessageView> {
+    let theme = ThemePreference::parse(&theme).ok_or_else(|| unexpected(theme))?;
+    preferences.update(|settings| settings.theme = theme)?;
+    announce(&app);
+    Ok(view(&app))
+}
+
+/// An empty text takes the accent away.
+#[tauri::command]
+pub fn set_accent(
+    app: AppHandle,
+    preferences: State<'_, Preferences>,
+    accent: String,
+) -> Result<SettingsView, MessageView> {
+    let accent = if accent.is_empty() {
+        None
+    } else {
+        let parsed = Accent::parse(&accent).ok_or_else(|| unexpected(accent))?;
+        Some(parsed.to_hex())
+    };
+    preferences.update(|settings| settings.accent = accent)?;
+    announce(&app);
+    Ok(view(&app))
+}
+
+#[tauri::command]
+pub fn set_backdrop(
+    app: AppHandle,
+    preferences: State<'_, Preferences>,
+    backdrop: String,
+) -> Result<SettingsView, MessageView> {
+    let backdrop = Backdrop::parse(&backdrop).ok_or_else(|| unexpected(backdrop))?;
+    preferences.update(|settings| settings.backdrop = backdrop)?;
+    appearance::apply_backdrop(&app);
+    announce(&app);
+    Ok(view(&app))
+}
+
+fn unexpected(reason: String) -> MessageView {
+    Message::new("error.unexpected")
+        .with("reason", reason)
+        .into()
 }
 
 #[tauri::command]

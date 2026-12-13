@@ -64,8 +64,23 @@ pub struct RanView {
     pub notice: Option<MessageView>,
 }
 
+/// How the windows look.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ThemeView {
+    /// `system`, `light` or `dark`.
+    pub theme: &'static str,
+    /// `#rrggbb`, when the user chose one that can be read.
+    pub accent: Option<String>,
+    /// The colour of text on the accent.
+    pub on_accent: Option<String>,
+    /// `solid`, `mica` or `acrylic`.
+    pub backdrop: &'static str,
+}
+
 #[derive(Debug, Serialize)]
 pub struct StatusView {
+    pub theme: ThemeView,
     pub hotkey: String,
     /// Why the shortcut or the settings need the user's attention.
     pub problem: Option<MessageView>,

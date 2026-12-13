@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Themes: `theme` (`system`, `light`, `dark`), `accent` (`#RRGGBB`) and `backdrop` (`solid`, `mica`, `acrylic`) in `settings.toml` and in the settings window. An unreadable accent is ignored and reported.
 - Visual polish: a quick opening animation (off with reduced motion), a smoother selection, clearer headings, and a footer with the actions of the selected result and their shortcuts. A friendlier message when nothing matches.
 - Actions menu: `Ctrl+K` lists every action of the selected result with its shortcut; type to filter, `Enter` runs, `Esc` closes the menu.
 - Window switcher: `win` / `win chrome` brings an open window to the front.
