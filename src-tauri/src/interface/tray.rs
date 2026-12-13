@@ -20,6 +20,7 @@ const TRAY: &str = "main";
 const OPEN: &str = "open";
 const SETTINGS: &str = "settings";
 const COMMANDS: &str = "commands";
+const HELP: &str = "help";
 const CAPTURE: &str = "capture";
 const CAPTURE_DELAY: &str = "capture-delay";
 const CAPTURE_ALL: &str = "capture-all";
@@ -38,6 +39,11 @@ pub fn create(app: &App) -> tauri::Result<()> {
             OPEN => window::show(app),
             SETTINGS => settings_window::open(app),
             COMMANDS => open_commands(app),
+            HELP => {
+                if let Err(error) = super::help::open(app, "home") {
+                    eprintln!("Cannot open the help: {error}");
+                }
+            }
             CAPTURE => capture::start(app),
             CAPTURE_DELAY => capture::start_after(app, 5),
             CAPTURE_ALL => capture::capture_all(app),
@@ -120,6 +126,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &item(CAPTURE_ALL, "tray.captureAll")?,
             &item(SETTINGS, "tray.settings")?,
             &item(COMMANDS, "tray.commands")?,
+            &item(HELP, "tray.help")?,
             &languages,
             &autostart,
             &updates,

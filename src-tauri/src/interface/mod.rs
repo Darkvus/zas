@@ -4,6 +4,7 @@ mod appearance;
 mod capture;
 mod commands;
 mod currency;
+mod help;
 mod hotkey;
 mod icons;
 mod preferences;
@@ -24,9 +25,9 @@ use tauri::{AppHandle, DeviceEventFilter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 use zas_core::application::{
     windows_projects, ActionRouter, AppCatalog, Builtin, Calculator, ClipboardHistory,
-    ClipboardSource, ConvertSource, CurrencyRates, EmojiSource, FileSource, Launcher, PortSource,
-    Previewer, ProjectCatalog, ProjectScanner, SystemSource, UpdateNotice, UpdateSource, Usage,
-    WebSource, WindowSource, DEFAULT_ROOTS, DEFAULT_WINDOWS_ROOTS,
+    ClipboardSource, ConvertSource, CurrencyRates, EmojiSource, FileSource, HelpSource, Launcher,
+    PortSource, Previewer, ProjectCatalog, ProjectScanner, SystemSource, UpdateNotice,
+    UpdateSource, Usage, WebSource, WindowSource, DEFAULT_ROOTS, DEFAULT_WINDOWS_ROOTS,
 };
 use zas_core::infrastructure::{find_git_folders, StdExecutor, StdFiles};
 
@@ -67,6 +68,7 @@ pub fn run() -> tauri::Result<()> {
             commands::preview,
             commands::set_preview,
             commands::cancel_run,
+            help::open_help,
             settings_window::settings,
             settings_window::set_capture_hotkey,
             settings_window::set_language,
@@ -126,6 +128,7 @@ pub fn run() -> tauri::Result<()> {
                         Arc::new(Calculator),
                         Arc::new(ConvertSource::new(Arc::new(Desktop), rates)),
                         Arc::new(EmojiSource::bundled()),
+                        Arc::new(HelpSource),
                         catalog,
                         projects,
                         Arc::new(PortSource::new(Arc::new(StdExecutor))),

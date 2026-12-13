@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Help: `?`, `help` or `ayuda` and `F1` list the pages of the [wiki](https://github.com/Darkvus/zas/wiki); `Enter` opens one in your browser, in Spanish when Zas is. `F1` with a result selected opens the page about it. The footer shows `? Help` when the search box is empty and the tray menu has a *Help* item.
 - Emoji and symbols: `emoji <words>` or `:words` finds emoji, arrows, math, currency and typographic symbols by English or Spanish name, offline. `Enter` copies, `Ctrl+Enter` pastes into the previous window. The bundled names come from the Unicode CLDR annotations (Unicode License v3).
 - Fixed: `Ctrl+Enter` copies the path of a file and the address of a web search, as the actions menu (`Ctrl+K`) now lists; Tab no longer opens a web search.
 - Conversions in the search box: units (`10 km to mi`, `100 f to c`, `1.5 gb in mb`), dates (`now`, `today + 30 days`, `days until 2027-01-01`, `unix 1700000000`) and, only if you turn on `currency_rates` (off by default), currencies (`20 usd to eur`) from the European Central Bank's daily rates, fetched with `curl.exe` and cached for 24 hours. This is the only network request besides the update notice. English and Spanish.

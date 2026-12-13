@@ -16,6 +16,7 @@ import { canOpenMenu, menuEntries, menuKey } from "./actionsMenu";
 import { choiceOf, completes, footerActions } from "./footer";
 import { appIconUrl } from "./icons";
 import { flatten, groupResults } from "./groups";
+import { helpTopicOf } from "./help";
 import { HotkeyNotice } from "./HotkeyNotice";
 import { type Key, type Message, t, toMessage } from "./i18n";
 import { appendChunk, type Job } from "./job";
@@ -76,6 +77,7 @@ const SECTIONS: Partial<Record<Result["kind"], Key>> = {
   clip: "section.clip",
   snippet: "section.snippet",
   emoji: "section.emoji",
+  help: "section.help",
 };
 
 export function App() {
@@ -244,6 +246,9 @@ export function App() {
     ? menuEntries(actions, (action) => t(locale, action.label), menu.filter)
     : [];
 
+  // With nothing typed, the footer tells where the help is.
+  const showHelpHint = !job && query === "";
+
   const closeMenu = () => {
     setMenu(null);
     input.current?.focus();
@@ -272,7 +277,15 @@ export function App() {
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.ctrlKey && event.key.toLowerCase() === "i") {
+    if (event.key === "F1") {
+      // Help about the selected result; without one, the list of help pages.
+      event.preventDefault();
+      if (query.trim() === "" || !active || job) {
+        setQuery("?");
+      } else {
+        api.openHelp(helpTopicOf(active)).catch(report);
+      }
+    } else if (event.ctrlKey && event.key.toLowerCase() === "i") {
       // Toggles the preview pane, and remembers it.
       event.preventDefault();
       if (status) api.setPreview(!status.preview).then(setStatus, report);
@@ -431,7 +444,7 @@ export function App() {
           <p className="empty-hint">{t(locale, "search.emptyHint")}</p>
         </div>
       )}
-      {actions.length > 0 && (
+      {(actions.length > 0 || showHelpHint) && (
         <footer className="footer">
           <ul className="actions">
             {actions.map((action, index) => (
@@ -444,6 +457,21 @@ export function App() {
             ))}
           </ul>
           <div className="footer-end">
+            {showHelpHint && (
+              <button
+                type="button"
+                className="footer-button"
+                // Keeps the focus where it is.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  setQuery("?");
+                  input.current?.focus();
+                }}
+              >
+                <span>{t(locale, "footer.help")}</span>
+                <kbd>?</kbd>
+              </button>
+            )}
             {previewable(active) && (
               <button
                 type="button"

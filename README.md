@@ -9,6 +9,11 @@ Spanish for something happening in a flash.
 
 The demo is rendered from the real interface with made-up data.
 
+**Help:** the [wiki](https://github.com/Darkvus/zas/wiki) has a page for every feature, in
+English and Spanish. In the launcher, type `?`, `help` or `ayuda` (or press `F1`) for the
+list of pages; `Enter` opens one in your browser. `F1` with a result selected opens the
+page about that kind of result. The tray menu has a *Help* item too.
+
 ## Install
 
 Download `zas-v0.5.0-windows-x64.exe` from the
@@ -203,6 +208,7 @@ market price. Zas knows the 30 currencies the ECB publishes, plus the euro.
 | `↑` `↓` | Move |
 | `Enter` | Launch |
 | `Esc` | Close |
+| `F1` | Help for the selected result, or the list of help pages |
 
 Applications show their own icons. The settings window (type `settings` in the
 launcher, or use the tray icon) changes both shortcuts by recording the keys you

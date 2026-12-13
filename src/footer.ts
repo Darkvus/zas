@@ -55,6 +55,7 @@ export function footerActions(result: Result | undefined): FooterAction[] {
         { label: "footer.copyPath", keys: ["Ctrl", ENTER] },
       ];
     case "application":
+    case "help":
       return [{ label: "footer.open", keys: [ENTER] }];
   }
 }

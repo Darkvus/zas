@@ -47,6 +47,7 @@ impl ActionRunner for AppRunner {
                 capture::capture_all(&self.app);
                 Ok(())
             }
+            Action::OpenHelp { topic } => super::help::open(&self.app, topic),
             Action::Settings => {
                 settings_window::open(&self.app);
                 Ok(())
