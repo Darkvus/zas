@@ -12,7 +12,7 @@ export interface Result {
   badge: string | null;
   /** The application whose icon the tile shows. */
   icon: string | null;
-  kind: "application" | "keyword" | "script" | "scriptError" | "project" | "port" | "file" | "window" | "clip" | "calculation";
+  kind: "application" | "keyword" | "script" | "scriptError" | "project" | "port" | "file" | "window" | "clip" | "snippet" | "calculation";
 }
 
 /** What the window does after a result was run. */

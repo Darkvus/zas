@@ -7,6 +7,7 @@ mod port;
 mod preview;
 mod project;
 mod script;
+mod snippet;
 mod system;
 mod theme;
 mod win_space;
@@ -28,6 +29,7 @@ pub use project::{
 pub use script::{
     parse_output, Mode, ProcessSpec, Runtime, ScriptCommand, ScriptItem, PROTOCOL_VERSION,
 };
+pub use snippet::{expand, LocalTime, Snippet};
 pub use system::SystemCommand;
 pub use theme::{Accent, Backdrop, ThemePreference};
 pub use win_space::{is_win_space, Modifiers, Verdict, WinSpace};

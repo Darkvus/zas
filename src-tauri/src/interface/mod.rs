@@ -9,6 +9,7 @@ mod preferences;
 mod runner;
 mod scripts;
 mod settings_window;
+mod snippets;
 mod tray;
 mod updates;
 mod view;
@@ -95,7 +96,11 @@ pub fn run() -> tauri::Result<()> {
             scan_projects_in_background(Arc::clone(&projects), app.handle().clone());
             let commands = scripts::Commands::load(&directory, app.handle());
             let scripts = commands.source();
-            let builtin = Arc::new(Builtin::new(commands.root().to_path_buf()));
+            let snippets = snippets::Snippets::load(&directory);
+            let builtin = Arc::new(Builtin::new(
+                commands.root().to_path_buf(),
+                snippets.file().to_path_buf(),
+            ));
             let quick_links: Vec<_> = preferences
                 .settings()
                 .quick_links
@@ -123,6 +128,7 @@ pub fn run() -> tauri::Result<()> {
                         Arc::new(WindowSource::new(Arc::new(open_windows::Desktop))),
                         Arc::new(ClipboardSource::new(Arc::clone(&history))),
                         Arc::clone(&scripts) as _,
+                        snippets.source(),
                         builtin,
                         Arc::new(UpdateSource::new(notice)),
                     ],
@@ -135,6 +141,7 @@ pub fn run() -> tauri::Result<()> {
             );
             app.manage(Previewer::new(Arc::new(StdExecutor), Arc::new(StdFiles)));
             app.manage(commands);
+            app.manage(snippets);
             app.manage(icons::Icons::default());
 
             let hotkey = hotkey::Hotkey::start(app.handle(), &preferences);

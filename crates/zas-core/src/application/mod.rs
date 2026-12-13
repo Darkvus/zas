@@ -8,6 +8,7 @@ mod ports;
 mod preview;
 mod projects;
 mod scripts;
+mod snippets;
 mod system;
 mod translations;
 mod updates;
@@ -30,6 +31,7 @@ pub use scripts::{
     ActionRouter, CommandProblem, CommandSet, ExecError, Limits, RunEnd, RunSink, ScriptExecutor,
     ScriptSource, StreamKind,
 };
+pub use snippets::{SnippetContext, SnippetSource};
 pub use system::SystemSource;
 pub use translations::translate;
 pub use updates::{check as check_for_update, UpdateNotice, UpdateSource};

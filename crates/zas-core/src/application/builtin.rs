@@ -13,6 +13,7 @@ const MIN_FIT: u32 = 2000;
 
 pub struct Builtin {
     commands_folder: PathBuf,
+    snippets_file: PathBuf,
 }
 
 struct Item {
@@ -79,6 +80,22 @@ const COMMANDS_FOLDER: Item = Item {
     ],
 };
 
+const SNIPPETS_FILE: Item = Item {
+    id: "builtin:snippets",
+    title: "builtin.snippetsFile",
+    hint: "builtin.snippetsFileHint",
+    badge: "¶",
+    words: &[
+        "snippets",
+        "edit snippets",
+        "snippets file",
+        "text shortcuts",
+        "fragmentos",
+        "editar snippets",
+        "editar fragmentos",
+    ],
+};
+
 const SETTINGS: Item = Item {
     id: "builtin:settings",
     title: "builtin.settings",
@@ -95,8 +112,11 @@ const SETTINGS: Item = Item {
 };
 
 impl Builtin {
-    pub fn new(commands_folder: PathBuf) -> Self {
-        Self { commands_folder }
+    pub fn new(commands_folder: PathBuf, snippets_file: PathBuf) -> Self {
+        Self {
+            commands_folder,
+            snippets_file,
+        }
     }
 
     fn entry(&self, item: &Item, action: Action) -> Entry {
@@ -132,6 +152,12 @@ impl SearchSource for Builtin {
                     path: self.commands_folder.to_string_lossy().into_owned(),
                 },
             ),
+            (
+                &SNIPPETS_FILE,
+                Action::OpenPath {
+                    path: self.snippets_file.to_string_lossy().into_owned(),
+                },
+            ),
         ];
         wanted
             .into_iter()
@@ -159,7 +185,10 @@ mod tests {
     use super::*;
 
     fn builtin() -> Builtin {
-        Builtin::new(PathBuf::from("C:\\Zas\\commands"))
+        Builtin::new(
+            PathBuf::from("C:\\Zas\\commands"),
+            PathBuf::from("C:\\Zas\\snippets.toml"),
+        )
     }
 
     fn ids(query: &str) -> Vec<String> {
@@ -178,6 +207,7 @@ mod tests {
             "builtin:captureDelay",
             "builtin:settings",
             "builtin:commands",
+            "builtin:snippets",
         ];
         assert_eq!(ids(""), all);
         assert_eq!(ids("   "), all);
@@ -202,6 +232,9 @@ mod tests {
         for query in ["scripts", "coman", "carp"] {
             assert_eq!(ids(query), ["builtin:commands"], "{query}");
         }
+        for query in ["snippets", "edit snip", "editar frag"] {
+            assert_eq!(ids(query), ["builtin:snippets"], "{query}");
+        }
         assert!(ids("zzz").is_empty());
     }
 
@@ -213,6 +246,12 @@ mod tests {
             found[4].entry.action,
             Action::OpenPath {
                 path: "C:\\Zas\\commands".into()
+            }
+        );
+        assert_eq!(
+            found[5].entry.action,
+            Action::OpenPath {
+                path: "C:\\Zas\\snippets.toml".into()
             }
         );
         for item in &found {

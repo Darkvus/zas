@@ -1,0 +1,33 @@
+# Copy this file to %APPDATA%\Zas\snippets.toml (or open "Snippets file" in Zas).
+#
+# Type `snip` to list the snippets, or just a keyword. Enter copies the text,
+# Ctrl+Enter pastes it into the window you were using.
+# {date} is 2026-03-07, {time} is 09:05, {clipboard} is what you copied last.
+
+[[snippets]]
+keyword = "sig"
+name = "Email signature"
+text = """
+Kind regards,
+Ana Pérez
+"""
+
+[[snippets]]
+keyword = "today"
+name = "Today's date and time"
+text = "{date} {time}"
+
+[[snippets]]
+keyword = "quote"
+name = "Quote the clipboard"
+text = "> {clipboard}"
+
+[[snippets]]
+keyword = "standup"
+name = "Daily standup"
+text = """
+Standup {date}
+- Yesterday:
+- Today:
+- Blockers:
+"""

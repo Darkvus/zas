@@ -74,6 +74,7 @@ const SECTIONS: Partial<Record<Result["kind"], Key>> = {
   port: "section.port",
   file: "section.file",
   clip: "section.clip",
+  snippet: "section.snippet",
 };
 
 export function App() {

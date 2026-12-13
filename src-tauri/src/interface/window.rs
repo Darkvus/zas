@@ -42,6 +42,9 @@ pub fn show(app: &AppHandle) {
     if let Some(commands) = app.try_state::<Commands>() {
         commands.reload_in_background();
     }
+    if let Some(snippets) = app.try_state::<super::snippets::Snippets>() {
+        snippets.reload_in_background();
+    }
     let shown = window
         .emit(SHOWN_EVENT, ())
         .and_then(|()| window.show())

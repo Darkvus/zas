@@ -55,6 +55,16 @@ impl ActionRunner for AppRunner {
                 let spec = launch_spec(origin, path, *tool)?;
                 StdExecutor.start(&spec)
             }
+            Action::PasteText { text } => {
+                crate::infrastructure::clipboard::copy_text(text)?;
+                // The launcher hides once this returns; the keys go to what is behind it.
+                std::thread::spawn(|| {
+                    if let Err(error) = crate::infrastructure::paste::paste_when_focus_returns() {
+                        eprintln!("Cannot paste: {error}");
+                    }
+                });
+                Ok(())
+            }
             Action::FocusWindow { handle } => crate::infrastructure::open_windows::focus(*handle),
             Action::System(command) => StdExecutor.start(&command.spec()),
             Action::StopProcess { origin, pid } => {

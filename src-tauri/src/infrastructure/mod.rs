@@ -5,5 +5,7 @@ pub mod editors;
 pub mod icons;
 pub mod keyboard_hook;
 pub mod open_windows;
+pub mod paste;
 pub mod screen;
 pub mod settings;
+pub mod snippets;

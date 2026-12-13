@@ -52,6 +52,7 @@ Non-goals for v1
 | F2.7 | System commands | `lock`, `sleep`, `restart`, `shutdown`, `sign out`, `empty recycle bin`, `ip`. Anything that loses work needs a second `Enter` (`confirm …`). Fixed command lines, no shell. |
 | F2.8 | Window switcher | `win <title>` lists open windows (minimised too, not cloaked ones); `Enter` focuses. The UI sends only a result id and the handle is re-checked against the live window list. |
 | F2.4 | Clipboard history | `clip` lists the last 50 copies, `clip <text>` filters, `Enter` copies again, `clip clear` forgets. Memory only; texts that password managers mark as private are skipped. |
+| F2.9 | Snippets | `snippets.toml` next to `settings.toml` (`keyword`, `name`, `text`). `snip <words>` or a snippet's exact keyword lists matches; `Enter` copies the expanded text, `Ctrl+Enter` copies it and sends `Ctrl+V` once another program has the focus (never into the launcher). Placeholders `{date}` (`YYYY-MM-DD`), `{time}` (`HH:MM`), `{clipboard}`; other braces are literal. The file is created with a commented example and reread on every open; problems show a result that opens the file. |
 
 ### Phase 3: WSL (the differentiator)
 

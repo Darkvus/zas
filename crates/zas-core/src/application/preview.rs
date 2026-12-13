@@ -68,7 +68,7 @@ impl Previewer {
                 Some(self.project(origin, path))
             }
             (EntryKind::File, Action::OpenPath { path }) => Some(self.file(path)),
-            (EntryKind::Clip, Action::Copy { text }) => Some(Preview::Clip {
+            (EntryKind::Clip | EntryKind::Snippet, Action::Copy { text }) => Some(Preview::Clip {
                 text: text.clone(),
                 chars: text.chars().count(),
             }),
@@ -428,6 +428,19 @@ mod tests {
             panic!("file expected");
         };
         assert_eq!((content, size), (FileContent::Folder, None));
+    }
+
+    #[test]
+    fn a_snippet_shows_the_text_it_would_copy() {
+        let preview = previewer(&Arc::new(Fake::default()), Files(None))
+            .preview(EntryKind::Snippet, &Action::Copy { text: "Hi".into() });
+        assert_eq!(
+            preview,
+            Some(Preview::Clip {
+                text: "Hi".into(),
+                chars: 2
+            })
+        );
     }
 
     #[test]
