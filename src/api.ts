@@ -12,7 +12,7 @@ export interface Result {
   badge: string | null;
   /** The application whose icon the tile shows. */
   icon: string | null;
-  kind: "application" | "keyword" | "script" | "scriptError" | "project" | "port" | "file" | "window" | "clip" | "snippet" | "emoji" | "calculation";
+  kind: "application" | "keyword" | "script" | "scriptError" | "project" | "port" | "file" | "window" | "clip" | "snippet" | "emoji" | "help" | "calculation";
 }
 
 /** What the window does after a result was run. */
@@ -64,6 +64,7 @@ export const api = {
   setLanguage: (language: string) => invoke<Settings>("set_language", { language }),
   setAutostart: (enabled: boolean) => invoke<Settings>("set_autostart", { enabled }),
   setCheckUpdates: (enabled: boolean) => invoke<Settings>("set_check_updates", { enabled }),
+  openHelp: (topic: string) => invoke<void>("open_help", { topic }),
   setCurrencyRates: (enabled: boolean) => invoke<Settings>("set_currency_rates", { enabled }),
   openCommandsFolder: () => invoke<void>("open_commands_folder"),
   editCommands: () => invoke<void>("edit_commands"),

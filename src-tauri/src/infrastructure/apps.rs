@@ -87,6 +87,7 @@ impl ActionRunner for WindowsRunner {
             | Action::CaptureAfter { .. }
             | Action::CaptureAll
             | Action::Settings
+            | Action::OpenHelp { .. }
             | Action::OpenProject { .. }
             | Action::StopProcess { .. }
             | Action::System(_)

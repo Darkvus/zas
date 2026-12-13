@@ -9,6 +9,11 @@ ocurre en un instante.
 
 La demo está generada con la interfaz real y datos inventados.
 
+**Ayuda:** la [wiki](https://github.com/Darkvus/zas/wiki) tiene una página por función, en
+español y en inglés. En el lanzador escribe `?`, `help` o `ayuda` (o pulsa `F1`) para ver la
+lista de páginas; `Enter` abre una en el navegador. `F1` con un resultado seleccionado abre
+la página de ese tipo de resultado. El menú de la bandeja también tiene *Ayuda*.
+
 ## Instalar
 
 Descarga `zas-v0.5.0-windows-x64.exe` de la
@@ -210,6 +215,7 @@ conoce las 30 monedas que publica el BCE, más el euro.
 | `↑` `↓` | Moverse |
 | `Enter` | Abrir |
 | `Esc` | Cerrar |
+| `F1` | Ayuda del resultado seleccionado, o la lista de páginas de ayuda |
 
 Las aplicaciones muestran su propio icono. La ventana de ajustes (escribe `ajustes`
 en el lanzador, o usa el icono de la bandeja) cambia los dos atajos grabando las

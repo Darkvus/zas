@@ -48,6 +48,10 @@ pub enum Action {
     CaptureAll,
     /// Opens the settings window.
     Settings,
+    /// Opens a page of the wiki, named by its id in `HELP_TOPICS`, in the browser.
+    OpenHelp {
+        topic: String,
+    },
     /// Opens a project of a WSL distribution with a tool.
     OpenProject {
         origin: Origin,
@@ -103,6 +107,8 @@ pub enum EntryKind {
     Clip,
     /// A text kept under a keyword, from `snippets.toml`.
     Snippet,
+    /// A page of the help.
+    Help,
     /// An emoji or a symbol, found by name.
     Emoji,
     /// The answer to a sum typed in the search box.

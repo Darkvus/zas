@@ -19,6 +19,7 @@ test("nothing selected, or a script error, has no actions", () => {
 });
 
 test("every other kind starts with its primary action", () => {
+  expect(footerActions({ ...base, kind: "help" })[0]?.label).toBe("footer.open");
   expect(footerActions(base)[0]).toEqual({ label: "footer.open", keys: ["↵"] });
   expect(footerActions({ ...base, kind: "port" })[0]?.label).toBe("footer.stop");
   expect(footerActions({ ...base, kind: "keyword" })[0]?.label).toBe("footer.complete");
