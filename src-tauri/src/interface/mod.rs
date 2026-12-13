@@ -22,11 +22,11 @@ use tauri::{AppHandle, DeviceEventFilter, Manager, RunEvent, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 use zas_core::application::{
     windows_projects, ActionRouter, AppCatalog, Builtin, Calculator, ClipboardHistory,
-    ClipboardSource, FileSource, Launcher, PortSource, ProjectCatalog, ProjectScanner,
+    ClipboardSource, FileSource, Launcher, PortSource, Previewer, ProjectCatalog, ProjectScanner,
     SystemSource, UpdateNotice, UpdateSource, Usage, WebSource, WindowSource, DEFAULT_ROOTS,
     DEFAULT_WINDOWS_ROOTS,
 };
-use zas_core::infrastructure::{find_git_folders, StdExecutor};
+use zas_core::infrastructure::{find_git_folders, StdExecutor, StdFiles};
 
 use crate::infrastructure::apps::installed_apps;
 use crate::infrastructure::clipboard_watch;
@@ -61,6 +61,8 @@ pub fn run() -> tauri::Result<()> {
             commands::hide,
             commands::status,
             commands::set_hotkey,
+            commands::preview,
+            commands::set_preview,
             commands::cancel_run,
             settings_window::settings,
             settings_window::set_capture_hotkey,
@@ -131,6 +133,7 @@ pub fn run() -> tauri::Result<()> {
                 )
                 .with_usage(usage),
             );
+            app.manage(Previewer::new(Arc::new(StdExecutor), Arc::new(StdFiles)));
             app.manage(commands);
             app.manage(icons::Icons::default());
 

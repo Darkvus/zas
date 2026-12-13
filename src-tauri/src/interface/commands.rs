@@ -1,13 +1,13 @@
 use tauri::ipc::Response;
 use tauri::{AppHandle, State};
-use zas_core::application::Launcher;
+use zas_core::application::{Launcher, Previewer};
 use zas_core::domain::{Action, Message, ResultId};
 
 use super::hotkey::Hotkey;
 use super::icons::Icons;
 use super::preferences::Preferences;
 use super::scripts::Commands;
-use super::view::{kind_name, MessageView, RanView, ResultView, StatusView};
+use super::view::{kind_name, MessageView, PreviewView, RanView, ResultView, StatusView};
 use super::window;
 
 /// The list scrolls, so this only keeps a broad query from sending everything.
@@ -67,6 +67,32 @@ pub fn run(
     })
 }
 
+/// What the preview pane shows for a result of the latest search, which the UI names
+/// by its id. Off the main thread: git and WSL take a moment.
+#[tauri::command(async)]
+pub fn preview(
+    launcher: State<'_, Launcher>,
+    previewer: State<'_, Previewer>,
+    preferences: State<'_, Preferences>,
+    id: String,
+) -> Option<PreviewView> {
+    if !preferences.settings().preview {
+        return None;
+    }
+    let (kind, action) = launcher.target(&ResultId(id))?;
+    previewer.preview(kind, &action).map(PreviewView::from)
+}
+
+#[tauri::command]
+pub fn set_preview(
+    hotkey: State<'_, Hotkey>,
+    preferences: State<'_, Preferences>,
+    enabled: bool,
+) -> Result<StatusView, MessageView> {
+    preferences.update(|settings| settings.preview = enabled)?;
+    Ok(view_of(&hotkey, &preferences))
+}
+
 #[tauri::command]
 pub fn cancel_run(commands: State<'_, Commands>) {
     commands.cancel_run();
@@ -100,5 +126,6 @@ fn view_of(hotkey: &Hotkey, preferences: &Preferences) -> StatusView {
         hotkey: status.hotkey,
         problem: status.problem.map(MessageView::from),
         locale: preferences.locale().tag(),
+        preview: preferences.settings().preview,
     }
 }

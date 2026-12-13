@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use super::Usage;
-use crate::domain::{normalize, Action, Entry, Message, ResultId, Score};
+use crate::domain::{normalize, Action, Entry, EntryKind, Message, ResultId, Score};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Match {
@@ -73,7 +73,7 @@ pub struct Launcher {
     runner: Box<dyn ActionRunner>,
     usage: Arc<Usage>,
     /// The action of each result, then its alternatives.
-    offered: Mutex<HashMap<ResultId, Vec<Action>>>,
+    offered: Mutex<HashMap<ResultId, (EntryKind, Vec<Action>)>>,
     /// Counts searches, so that a slow one cannot replace the answer to a newer one.
     latest: AtomicU64,
 }
@@ -130,7 +130,7 @@ impl Launcher {
                     let actions = std::iter::once(e.action.clone())
                         .chain(e.alternatives.iter().cloned())
                         .collect();
-                    (e.id.clone(), actions)
+                    (e.id.clone(), (e.kind, actions))
                 })
                 .collect();
         }
@@ -143,7 +143,7 @@ impl Launcher {
         let action = self
             .offered()
             .get(id)
-            .and_then(|actions| actions.get(choice))
+            .and_then(|(_, actions)| actions.get(choice))
             .cloned()
             .ok_or(RunError::UnknownResult)?;
         // Typing a suggestion changes only the search box, not the host.
@@ -168,7 +168,15 @@ impl Launcher {
         })
     }
 
-    fn offered(&self) -> MutexGuard<'_, HashMap<ResultId, Vec<Action>>> {
+    /// The kind and the own action of a result returned by the latest search, for
+    /// what looks at a result without running it, such as the preview.
+    pub fn target(&self, id: &ResultId) -> Option<(EntryKind, Action)> {
+        let offered = self.offered();
+        let (kind, actions) = offered.get(id)?;
+        Some((*kind, actions.first()?.clone()))
+    }
+
+    fn offered(&self) -> MutexGuard<'_, HashMap<ResultId, (EntryKind, Vec<Action>)>> {
         // The map is replaced as a whole, so it is consistent even after a panic.
         self.offered.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -241,6 +249,25 @@ mod tests {
     fn limits_the_number_of_results() {
         let launcher = launcher(vec![found("A", 1), found("B", 2)], Recorder::default());
         assert_eq!(titles(&launcher.search("x", 1)), ["B"]);
+    }
+
+    #[test]
+    fn a_result_of_the_latest_search_can_be_looked_at_without_running_it() {
+        let runner = Recorder::default();
+        let launcher = launcher(vec![found("Paint", 1)], runner.clone());
+        assert_eq!(launcher.target(&ResultId("paint".into())), None);
+        launcher.search("pa", 10);
+        assert_eq!(
+            launcher.target(&ResultId("paint".into())),
+            Some((
+                EntryKind::Application,
+                Action::LaunchApp {
+                    app_id: "Paint".into()
+                }
+            ))
+        );
+        assert_eq!(launcher.target(&ResultId("other".into())), None);
+        assert!(runner.ran.lock().unwrap().is_empty());
     }
 
     #[test]

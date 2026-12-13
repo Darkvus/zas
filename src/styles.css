@@ -647,3 +647,98 @@ kbd {
   background: transparent;
   outline: none;
 }
+
+/* The preview pane beside the results (Ctrl+I) */
+
+.body {
+  display: block;
+}
+
+.body.wide {
+  display: flex;
+  align-items: stretch;
+}
+
+.body.wide .results {
+  flex: 0 0 420px;
+  min-width: 0;
+}
+
+.preview {
+  flex: 1;
+  min-width: 0;
+  max-height: 420px;
+  padding: 12px 16px;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  font-size: 12px;
+  user-select: text;
+  outline: 0;
+}
+
+.preview h3 {
+  margin: 12px 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.preview-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+}
+
+.preview-facts dt {
+  color: var(--muted);
+}
+
+.preview-facts dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.preview-path {
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 11px;
+}
+
+.preview-dirty {
+  color: var(--danger);
+}
+
+.preview-clean {
+  color: var(--ok);
+}
+
+.preview-note {
+  color: var(--muted);
+}
+
+.preview-commits {
+  list-style: none;
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 11px;
+}
+
+.preview-commits li {
+  overflow: hidden;
+  padding: 1px 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-text {
+  margin-top: 8px;
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.preview h3 + .preview-text {
+  margin-top: 0;
+}

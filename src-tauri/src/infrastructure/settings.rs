@@ -31,6 +31,9 @@ pub struct Settings {
     pub check_updates: bool,
     /// Remember what is copied, in memory only, so that `clip` can find it.
     pub clipboard_history: bool,
+    /// Show a preview of the selected project, file or clipboard entry beside the
+    /// results.
+    pub preview: bool,
     /// Folders of Windows searched for git projects. `%NAME%` is an environment
     /// variable.
     pub windows_project_roots: Vec<String>,
@@ -62,6 +65,7 @@ impl Default for Settings {
                 .map(QuickLinkSetting::from)
                 .collect(),
             clipboard_history: true,
+            preview: true,
             windows_project_roots: zas_core::application::DEFAULT_WINDOWS_ROOTS
                 .map(String::from)
                 .into(),
@@ -260,6 +264,7 @@ mod tests {
             project_roots: vec!["~/code".into()],
             check_updates: true,
             clipboard_history: false,
+            preview: false,
             windows_project_roots: vec!["%USERPROFILE%\\code".into()],
             theme: ThemePreference::Dark,
             accent: Some("#ff8800".into()),

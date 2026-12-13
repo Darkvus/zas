@@ -4,6 +4,7 @@ mod locale;
 mod matching;
 mod message;
 mod port;
+mod preview;
 mod project;
 mod script;
 mod system;
@@ -16,6 +17,10 @@ pub use locale::{LanguagePreference, Locale};
 pub use matching::{match_score, normalize, Score};
 pub use message::Message;
 pub use port::{dedupe, parse_netstat, parse_ss, parse_tasklist, stop_spec, Listener, Origin};
+pub use preview::{
+    file_content, format_size, parse_commits, parse_status, readme_head, FileContent, Preview,
+    FILE_HEAD_BYTES, PREVIEW_COMMITS, README_HEAD_BYTES,
+};
 pub use project::{
     is_safe_distro, is_safe_path, is_safe_windows_path, launch_spec, parse_projects,
     parse_windows_projects, Project, ProjectTool,
