@@ -24,7 +24,7 @@ Non-goals for v1
 - macOS or Linux desktop support.
 - Own file indexer.
 - Plugin store, themes, cloud sync, AI features.
-- Telemetry, or any network request made by the app itself, other than the update notice that the user turns on (F2.5).
+- Telemetry, or any network request made by the app itself, other than the update notice (F2.5) and the exchange rates (F2.10), which the user turns on.
 
 ## 3. Requirements
 
@@ -53,6 +53,7 @@ Non-goals for v1
 | F2.8 | Window switcher | `win <title>` lists open windows (minimised too, not cloaked ones); `Enter` focuses. The UI sends only a result id and the handle is re-checked against the live window list. |
 | F2.4 | Clipboard history | `clip` lists the last 50 copies, `clip <text>` filters, `Enter` copies again, `clip clear` forgets. Memory only; texts that password managers mark as private are skipped. |
 | F2.9 | Snippets | `snippets.toml` next to `settings.toml` (`keyword`, `name`, `text`). `snip <words>` or a snippet's exact keyword lists matches; `Enter` copies the expanded text, `Ctrl+Enter` copies it and sends `Ctrl+V` once another program has the focus (never into the launcher). Placeholders `{date}` (`YYYY-MM-DD`), `{time}` (`HH:MM`), `{clipboard}`; other braces are literal. The file is created with a commented example and reread on every open; problems show a result that opens the file. |
+| F2.10 | Conversions | Offline, in the domain: units (length, mass, volume, temperature, data with `KB` = 1000 and `KiB` = 1024, time, speed) as `10 km to mi` (`to`, `in`, `en`, `a`; comma decimals); dates from an injected clock (`now`, `today + 30 days`, `days until 2027-01-01`, `unix 1700000000` as UTC), in English and Spanish. `Enter` copies the answer. Currencies: `currency_rates = false` by default. When on, Zas fetches the ECB daily XML (`https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml`) through `curl.exe`, caches it in the cache folder for 24 hours (an old file still serves if the download fails) and answers `20 usd to eur`. When off, a currency query shows one result that explains how to enable it and opens the settings. It is the only network request besides F2.5. |
 
 ### Phase 3: WSL (the differentiator)
 

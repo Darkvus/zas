@@ -159,6 +159,34 @@ the text itself; nothing is evaluated by a shell. Operators: `+ - * / % ^`, brac
 
 What you pick often and lately moves up. The counts stay in `%APPDATA%\Zas\usage.json`.
 
+## Conversions
+
+Type a conversion and `Enter` copies the answer with its unit. It works offline except
+for currencies (below).
+
+| Type | Answer |
+|------|--------|
+| `10 km to mi`, `5 kg in lb`, `100 f to c`, `1.5 gb in mb` | units of length, mass, volume, temperature, data (`KB` is 1000 bytes, `KiB` is 1024), time and speed |
+| `today + 30 days`, `now - 2 weeks`, `now + 3 hours` | a date or the time, moved by days, weeks, months or years (hours and minutes after `now`) |
+| `days until 2027-01-01`, `days since 2026-01-01` | the days to or from a date (`YYYY-MM-DD`) |
+| `unix 1700000000`, `1700000000 to date` | a Unix timestamp as a UTC date (milliseconds are recognised) |
+| `20 usd to eur` | currencies, once you turn them on |
+
+`in`, `en` and `a` work like `to`, the Spanish words work too (`hoy + 30 días`,
+`días hasta 2027-01-01`, `2 libras en onzas`), and `1,5` is read as `1.5`.
+
+### Currencies (off by default)
+
+Exchange rates need the network, so they are off until you set `currency_rates = true`
+in `settings.toml` or tick *Currency rates* in the settings. Until then, `20 usd to eur`
+shows a result that explains this and opens the settings. When it is on, Zas downloads
+the European Central Bank's daily reference rates
+(`https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml`, through `curl.exe`)
+and saves them in `%LOCALAPPDATA%\Zas\ecb-rates.xml`; it asks again only when the
+file is more than 24 hours old, and an old file is still used if the download fails.
+The rates are the ECB's reference rates for the day shown in the result, not a live
+market price. Zas knows the 30 currencies the ECB publishes, plus the euro.
+
 ## Use
 
 | Key | Action |
@@ -206,10 +234,17 @@ another shortcut in the settings file if that does not suit you.
 
 ## Privacy
 
-No telemetry. Zas makes no network request unless you turn on *Check for updates* in
-the settings (it is off by default): then, once a day, it asks the public GitHub API
-for the latest release and tells you if there is a newer one. It sends nothing about
-you and never installs anything; GitHub sees your IP address, as with any download.
+No telemetry. Zas makes no network request unless you turn on one of two settings, both
+off by default:
+
+- *Check for updates*: once a day it asks the public GitHub API for the latest release
+  and tells you if there is a newer one. It sends nothing about you and never installs
+  anything; GitHub sees your IP address, as with any download.
+- *Currency rates* (`currency_rates`): once a day it downloads the European Central Bank's
+  daily exchange rates file, so that `20 usd to eur` works. Nothing you type is sent; the
+  ECB sees your IP address. Units and dates never use the network.
+
+Those two are the only network requests Zas makes, both through `curl.exe`.
 The `Scoop` and `winget` packages update with their own commands.
 
 ## Build

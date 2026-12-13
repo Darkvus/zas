@@ -166,6 +166,34 @@ lee el texto por sí mismo; ningún intérprete de comandos evalúa nada. Operad
 Lo que eliges a menudo y hace poco sube en la lista. Los contadores quedan en
 `%APPDATA%\Zas\usage.json`.
 
+## Conversiones
+
+Escribe una conversión y `Enter` copia el resultado con su unidad. Todo funciona sin
+conexión, salvo las monedas (más abajo).
+
+| Escribe | Resultado |
+|---------|-----------|
+| `10 km to mi`, `5 kg in lb`, `100 f to c`, `1,5 gb en mb` | unidades de longitud, masa, volumen, temperatura, datos (`KB` son 1000 bytes, `KiB` son 1024), tiempo y velocidad |
+| `hoy + 30 días`, `now - 2 weeks`, `ahora + 3 horas` | una fecha o la hora, desplazada en días, semanas, meses o años (horas y minutos solo tras `ahora`/`now`) |
+| `días hasta 2027-01-01`, `días desde 2026-01-01` | los días hasta o desde una fecha (`AAAA-MM-DD`) |
+| `unix 1700000000`, `1700000000 to date` | una marca de tiempo Unix como fecha UTC (también en milisegundos) |
+| `20 usd to eur` | monedas, una vez que las actives |
+
+`in`, `en` y `a` valen como `to`, las palabras en inglés y en español funcionan
+(`today + 30 days`, `2 libras en onzas`) y `1,5` se lee como `1.5`.
+
+### Monedas (desactivadas por defecto)
+
+Los tipos de cambio necesitan la red, así que están desactivados hasta que pongas
+`currency_rates = true` en `settings.toml` o marques *Tipos de cambio* en los ajustes.
+Mientras tanto, `20 usd to eur` muestra un resultado que lo explica y abre los ajustes.
+Al activarlo, Zas descarga los tipos de referencia diarios del Banco Central Europeo
+(`https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml`, con `curl.exe`) y los
+guarda en `%LOCALAPPDATA%\Zas\ecb-rates.xml`; vuelve a pedirlos solo si el archivo tiene
+más de 24 horas, y si la descarga falla sigue usando el archivo antiguo. Son los tipos de
+referencia del BCE del día que muestra el resultado, no un precio de mercado en vivo. Zas
+conoce las 30 monedas que publica el BCE, más el euro.
+
 ## Uso
 
 | Tecla | Acción |
@@ -238,11 +266,18 @@ capture_hotkey = "Ctrl+Shift+S"   # vacío desactiva la captura
 
 ## Privacidad
 
-Sin telemetría. Zas no hace ninguna petición de red salvo que actives *Buscar
-actualizaciones* en los ajustes (viene desactivado): entonces, una vez al día, pregunta
-a la API pública de GitHub cuál es la última versión y te avisa si hay una más nueva.
-No envía nada sobre ti y nunca instala nada; GitHub ve tu dirección IP, como en
-cualquier descarga. Los paquetes de `Scoop` y `winget` se actualizan con sus propios
+Sin telemetría. Zas no hace ninguna petición de red salvo que actives uno de dos
+ajustes, ambos desactivados por defecto:
+
+- *Buscar actualizaciones*: una vez al día pregunta a la API pública de GitHub cuál es la
+  última versión y te avisa si hay una más nueva. No envía nada sobre ti y nunca instala
+  nada; GitHub ve tu dirección IP, como en cualquier descarga.
+- *Tipos de cambio* (`currency_rates`): una vez al día descarga el archivo de tipos de
+  cambio diarios del Banco Central Europeo, para que `20 usd to eur` funcione. No se envía
+  nada de lo que escribes; el BCE ve tu dirección IP. Las unidades y las fechas nunca usan
+  la red.
+
+Esas dos son las únicas peticiones de red que hace Zas, ambas con `curl.exe`. Los paquetes de `Scoop` y `winget` se actualizan con sus propios
 comandos.
 
 ## Compilar
