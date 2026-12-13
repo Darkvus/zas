@@ -93,13 +93,46 @@ nothing is written to disk and it is gone when Zas quits. It keeps the last 50 t
 (not longer than 20,000 characters) and skips what password managers mark as private.
 Set `clipboard_history = false` in the settings file to turn it off.
 
+## Snippets
+
+Texts you type often live in `%APPDATA%\Zas\snippets.toml`, next to the settings. Type
+`snip` to list them, `snip sign` to narrow the list, or just the keyword of one (`sig`).
+`Enter` copies the text and shows "Copied"; `Ctrl+Enter` copies it and pastes it into
+the window you were using. Find *Snippets file* (type `snippets`) to open the file; Zas
+creates it with a commented example the first time. It is read again every time the
+launcher opens.
+
+```toml
+[[snippets]]
+keyword = "sig"
+name = "Email signature"
+text = """
+Kind regards,
+Ana
+"""
+
+[[snippets]]
+keyword = "today"
+name = "Today's date"
+text = "{date} {time}"
+```
+
+In `text`, `{date}` becomes `2026-03-07`, `{time}` becomes `09:05` and `{clipboard}`
+becomes what is on the clipboard. Any other braces stay as they are. The preview pane
+shows the text as it will be inserted. A keyword has one word and each keyword is used
+once (the first wins); a snippet that is not valid, or a file that is not valid TOML,
+shows a "Check your snippets file" result that opens the file. `Ctrl+Enter` sends
+`Ctrl+V` to the window that gets the focus back, so it does not work in programs that
+run as administrator; the text is then still on the clipboard. See
+[`examples/snippets.toml`](examples/snippets.toml).
+
 ## Preview
 
 When the selected result is a project, a file or a clipboard entry, a pane beside the
 list shows what it is: for a project its path, branch, whether it has uncommitted
 changes, the last 5 commits and the top of its README; for a file its size, date and
 the first 40 lines if it is text (binary files show no content); for a clipboard entry
-its full text. `Ctrl+I` turns the pane off and on, and the footer shows the shortcut.
+or a snippet its full text. `Ctrl+I` turns the pane off and on, and the footer shows the shortcut.
 The window is wider while the list has something to preview. Git runs with fixed
 arguments and without a shell (through `wsl.exe` for WSL projects), and files are only
 read, never more than their first 16 KB. Turn the pane off for good with

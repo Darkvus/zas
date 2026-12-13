@@ -43,3 +43,16 @@ test("the modifiers of Enter choose how a project opens", () => {
   expect(choiceOf(project, { ...none, alt: true })).toBe(3);
   expect(choiceOf(base, { ...none, ctrl: true })).toBe(0);
 });
+
+test("a snippet is copied with Enter and pasted with Ctrl+Enter", () => {
+  const none = { ctrl: false, shift: false, alt: false };
+  const snippet: Result = { ...base, kind: "snippet" };
+  expect(footerActions(snippet)).toEqual([
+    { label: "footer.copy", keys: ["↵"] },
+    { label: "footer.paste", keys: ["Ctrl", "↵"] },
+  ]);
+  expect(choiceOf(snippet, none)).toBe(0);
+  expect(choiceOf(snippet, { ...none, ctrl: true })).toBe(1);
+  // Shift and Alt do nothing for it.
+  expect(choiceOf(snippet, { ...none, shift: true })).toBe(0);
+});

@@ -5,9 +5,12 @@ use std::time::Duration;
 
 use windows::Win32::Foundation::{GlobalFree, HANDLE, HGLOBAL};
 use windows::Win32::System::DataExchange::{
-    CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData,
+    CloseClipboard, EmptyClipboard, GetClipboardData, IsClipboardFormatAvailable, OpenClipboard,
+    SetClipboardData,
 };
-use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
+use windows::Win32::System::Memory::{
+    GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE,
+};
 
 /// Another program may hold the clipboard for a moment.
 const TRIES: u32 = 5;
@@ -23,6 +26,35 @@ pub fn copy_text(text: &str) -> Result<(), String> {
         .flat_map(u16::to_le_bytes)
         .collect();
     put(CF_UNICODETEXT, &bytes)
+}
+
+/// The text on the clipboard, if there is any.
+pub fn read_text() -> Option<String> {
+    // SAFETY: no input but the format.
+    if unsafe { IsClipboardFormatAvailable(CF_UNICODETEXT) }.is_err() {
+        return None;
+    }
+    open_checked().ok()?;
+    let _open = Open;
+    // SAFETY: the clipboard is open; the memory behind the handle is locked only
+    // while it is read, and not read past its size.
+    unsafe {
+        let handle = GetClipboardData(CF_UNICODETEXT).ok()?;
+        let global = HGLOBAL(handle.0);
+        let pointer = GlobalLock(global).cast::<u16>();
+        if pointer.is_null() {
+            return None;
+        }
+        let slice = std::slice::from_raw_parts(pointer, GlobalSize(global) / 2);
+        let end = slice
+            .iter()
+            .position(|&unit| unit == 0)
+            .unwrap_or(slice.len());
+        let text = String::from_utf16_lossy(&slice[..end]);
+        // Fails with "no error" once the lock count reaches zero.
+        GlobalUnlock(global).ok();
+        Some(text)
+    }
 }
 
 /// Copies a picture of `width` x `height` pixels, given as rows of RGBA from the top.
@@ -72,7 +104,9 @@ impl Drop for Open {
     }
 }
 
-fn put(format: u32, bytes: &[u8]) -> Result<(), String> {
+/// Opens the clipboard, which another program may hold for a moment. Pair with
+/// `Open`, which closes it.
+fn open_checked() -> Result<(), windows::core::Error> {
     let mut opened = Err(windows::core::Error::empty());
     for _ in 0..TRIES {
         // SAFETY: no window owns the clipboard; the call has no other inputs.
@@ -82,7 +116,11 @@ fn put(format: u32, bytes: &[u8]) -> Result<(), String> {
         }
         thread::sleep(WAIT);
     }
-    opened.map_err(|error| format!("the clipboard is in use: {error}"))?;
+    opened
+}
+
+fn put(format: u32, bytes: &[u8]) -> Result<(), String> {
+    open_checked().map_err(|error| format!("the clipboard is in use: {error}"))?;
     let _open = Open;
     // SAFETY: the clipboard is open. `memory` is ours until `SetClipboardData`
     // succeeds, from then on the system owns it; the lock covers the whole copy.

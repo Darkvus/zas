@@ -91,6 +91,7 @@ impl ActionRunner for WindowsRunner {
             | Action::StopProcess { .. }
             | Action::System(_)
             | Action::FocusWindow { .. }
+            | Action::PasteText { .. }
             | Action::Complete { .. } => Err("that cannot be done from here".into()),
         }
     }

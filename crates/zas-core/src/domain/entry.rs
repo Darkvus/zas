@@ -20,6 +20,11 @@ pub enum Action {
     Copy {
         text: String,
     },
+    /// Copies `text`, then types it into the window that had the focus before the
+    /// launcher, as if the user pressed `Ctrl+V` there.
+    PasteText {
+        text: String,
+    },
     /// Types `text` into the search box, as when picking a command from the list.
     Complete {
         text: String,
@@ -96,6 +101,8 @@ pub enum EntryKind {
     File,
     /// Something copied lately.
     Clip,
+    /// A text kept under a keyword, from `snippets.toml`.
+    Snippet,
     /// The answer to a sum typed in the search box.
     Calculation,
 }

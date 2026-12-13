@@ -5,8 +5,12 @@ mod commands;
 mod files;
 mod folders;
 mod process;
+mod snippets;
 
 pub use commands::load_commands;
 pub use files::StdFiles;
 pub use folders::{expand_env, find_git_folders};
 pub use process::StdExecutor;
+pub use snippets::{
+    ensure_snippets_file, load_snippets, parse_snippets, SnippetSet, EXAMPLE as SNIPPETS_EXAMPLE,
+};

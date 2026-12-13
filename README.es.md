@@ -97,6 +97,39 @@ Zas. Guarda los últimos 50 textos (de hasta 20 000 caracteres) y se salta lo qu
 gestores de contraseñas marcan como privado. Pon `clipboard_history = false` en el
 archivo de configuración para desactivarlo.
 
+## Snippets
+
+Los textos que escribes a menudo viven en `%APPDATA%\Zas\snippets.toml`, junto a los
+ajustes. Escribe `snip` para listarlos, `snip firma` para filtrar, o solo la palabra
+clave de uno (`sig`). `Enter` copia el texto y muestra "Copiado"; `Ctrl+Enter` lo copia
+y lo pega en la ventana que usabas. Busca *Archivo de snippets* (escribe `snippets`) para
+abrir el archivo; Zas lo crea con un ejemplo comentado la primera vez. Se vuelve a leer
+cada vez que se abre el lanzador.
+
+```toml
+[[snippets]]
+keyword = "sig"
+name = "Firma de correo"
+text = """
+Un saludo,
+Ana
+"""
+
+[[snippets]]
+keyword = "hoy"
+name = "Fecha de hoy"
+text = "{date} {time}"
+```
+
+En `text`, `{date}` pasa a `2026-03-07`, `{time}` a `09:05` y `{clipboard}` a lo que haya en
+el portapapeles. Otras llaves se quedan como están. El panel de vista previa muestra el
+texto tal como se insertará. La palabra clave es una sola palabra y no se repite (gana
+la primera); un snippet no válido, o un archivo que no es TOML válido, muestra un
+resultado "Revisa tu archivo de snippets" que abre el archivo. `Ctrl+Enter` envía `Ctrl+V`
+a la ventana que recupera el foco, así que no funciona en programas que se ejecutan como
+administrador; el texto sigue entonces en el portapapeles. Mira
+[`examples/snippets.toml`](examples/snippets.toml).
+
 ## Vista previa
 
 Cuando el resultado seleccionado es un proyecto, un archivo o una entrada del

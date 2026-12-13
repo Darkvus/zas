@@ -28,6 +28,11 @@ export function footerActions(result: Result | undefined): FooterAction[] {
       ];
     case "keyword":
       return [{ label: "footer.complete", keys: ["Tab"] }];
+    case "snippet":
+      return [
+        { label: "footer.copy", keys: [ENTER] },
+        { label: "footer.paste", keys: ["Ctrl", ENTER] },
+      ];
     case "calculation":
     case "clip":
       return [{ label: "footer.copy", keys: [ENTER] }];
@@ -48,6 +53,7 @@ export function choiceOf(
   result: Result | undefined,
   modifiers: { ctrl: boolean; shift: boolean; alt: boolean },
 ): number {
+  if (result?.kind === "snippet") return modifiers.ctrl ? 1 : 0;
   if (result?.kind !== "project") return 0;
   return modifiers.ctrl ? 1 : modifiers.shift ? 2 : modifiers.alt ? 3 : 0;
 }

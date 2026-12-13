@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Snippets: `snippets.toml` holds texts under keywords; `snip <words>` or a keyword lists them, `Enter` copies the text, `Ctrl+Enter` pastes it into the previous window. Placeholders `{date}`, `{time}` and `{clipboard}`. A *Snippets file* command opens the file, created with an example.
 - Preview pane: the selected project (path, branch, changes, last 5 commits, README), file (size, date, first 40 lines of text) or clipboard entry (full text) shows beside the list. `Ctrl+I` toggles it; `preview = false` in `settings.toml` turns it off.
 - Themes: `theme` (`system`, `light`, `dark`), `accent` (`#RRGGBB`) and `backdrop` (`solid`, `mica`, `acrylic`) in `settings.toml` and in the settings window. An unreadable accent is ignored and reported.
 - Visual polish: a quick opening animation (off with reduced motion), a smoother selection, clearer headings, and a footer with the actions of the selected result and their shortcuts. A friendlier message when nothing matches.

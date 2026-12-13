@@ -17,6 +17,7 @@ test("projects, files and clipboard entries have a preview", () => {
   expect(previewable({ ...base, kind: "project" })).toBe(true);
   expect(previewable({ ...base, kind: "file" })).toBe(true);
   expect(previewable({ ...base, kind: "clip" })).toBe(true);
+  expect(previewable({ ...base, kind: "snippet" })).toBe(true);
   expect(previewable(base)).toBe(false);
   expect(previewable({ ...base, kind: "calculation" })).toBe(false);
   expect(previewable(undefined)).toBe(false);

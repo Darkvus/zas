@@ -33,7 +33,7 @@ export const PREVIEW_DELAY_MS = 120;
 
 /** Whether the pane has anything to show for a result of this kind. */
 export function previewable(result: Result | undefined): boolean {
-  return result?.kind === "project" || result?.kind === "file" || result?.kind === "clip";
+  return result?.kind === "project" || result?.kind === "file" || result?.kind === "clip" || result?.kind === "snippet";
 }
 
 /**
