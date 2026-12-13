@@ -13,7 +13,7 @@ import {
 import { api, type Result, type Status } from "./api";
 import { badgeOf, describe } from "./describe";
 import { canOpenMenu, menuEntries, menuKey } from "./actionsMenu";
-import { choiceOf, footerActions } from "./footer";
+import { choiceOf, completes, footerActions } from "./footer";
 import { appIconUrl } from "./icons";
 import { flatten, groupResults } from "./groups";
 import { HotkeyNotice } from "./HotkeyNotice";
@@ -297,7 +297,7 @@ export function App() {
     } else if (event.key === "Tab" && !job) {
       // Completes a command, as in a terminal.
       const result = ordered[selected];
-      if (result?.kind === "keyword") {
+      if (completes(result)) {
         event.preventDefault();
         run(result);
       }

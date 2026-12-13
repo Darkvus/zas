@@ -62,6 +62,8 @@
   "footer.actionsEmpty": "Ninguna acción coincide",
   "footer.actionsFilter": "Filtrar acciones",
   "footer.complete": "Completar",
+  "footer.copyPath": "Copiar ruta",
+  "footer.copyUrl": "Copiar dirección",
   "footer.copy": "Copiar",
   "footer.open": "Abrir",
   "footer.paste": "Pegar",

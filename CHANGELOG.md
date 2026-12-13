@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: `Ctrl+Enter` copies the path of a file and the address of a web search, as the actions menu (`Ctrl+K`) now lists; Tab no longer opens a web search.
 - Conversions in the search box: units (`10 km to mi`, `100 f to c`, `1.5 gb in mb`), dates (`now`, `today + 30 days`, `days until 2027-01-01`, `unix 1700000000`) and, only if you turn on `currency_rates` (off by default), currencies (`20 usd to eur`) from the European Central Bank's daily rates, fetched with `curl.exe` and cached for 24 hours. This is the only network request besides the update notice. English and Spanish.
 - Snippets: `snippets.toml` holds texts under keywords; `snip <words>` or a keyword lists them, `Enter` copies the text, `Ctrl+Enter` pastes it into the previous window. Placeholders `{date}`, `{time}` and `{clipboard}`. A *Snippets file* command opens the file, created with an example.
 - Preview pane: the selected project (path, branch, changes, last 5 commits, README), file (size, date, first 40 lines of text) or clipboard entry (full text) shows beside the list. `Ctrl+I` toggles it; `preview = false` in `settings.toml` turns it off.
