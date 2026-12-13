@@ -44,9 +44,9 @@ test("the modifiers of Enter choose how a project opens", () => {
   expect(choiceOf(base, { ...none, ctrl: true })).toBe(0);
 });
 
-test("a snippet is copied with Enter and pasted with Ctrl+Enter", () => {
+test.each(["snippet", "emoji"] as const)("a %s is copied with Enter and pasted with Ctrl+Enter", (kind) => {
   const none = { ctrl: false, shift: false, alt: false };
-  const snippet: Result = { ...base, kind: "snippet" };
+  const snippet: Result = { ...base, kind };
   expect(footerActions(snippet)).toEqual([
     { label: "footer.copy", keys: ["↵"] },
     { label: "footer.paste", keys: ["Ctrl", "↵"] },

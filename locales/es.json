@@ -31,7 +31,7 @@
   "capture.weight": "Grosor",
   "clip.clear": "Borrar el historial del portapapeles",
   "clip.clearHint": "Olvida todo lo copiado hasta ahora",
-  "clip.size": "{{chars}} caracteres · Intro lo copia de nuevo",
+  "clip.size": "{{chars}} caracteres · Enter lo copia de nuevo",
   "convert.currencyFailed": "No se pueden obtener los tipos de cambio",
   "convert.currencyFailedHint": "{{reason}} · Intro abre los ajustes",
   "convert.currencyLoading": "Cargando los tipos de cambio…",
@@ -42,7 +42,7 @@
   "convert.dayAgo": "hace {{count}} día",
   "convert.days": "{{count}} días",
   "convert.daysAgo": "hace {{count}} días",
-  "convert.rateHint": "Tipo del Banco Central Europeo del {{date}} · Intro lo copia",
+  "convert.rateHint": "Tipo del Banco Central Europeo del {{date}} · Enter lo copia",
   "error.accentInvalid": "El color de acento {{value}} de {{path}} no es #RRGGBB, así que se ignora.",
   "error.captureFailed": "No se pudo hacer la captura: {{reason}}",
   "error.copyFailed": "No se pudo copiar la imagen: {{reason}}",
@@ -101,7 +101,7 @@
   "preview.state": "Estado",
   "preview.unreadable": "No se puede leer este archivo",
   "result.application": "Aplicación",
-  "result.calculation": "Resultado · Intro lo copia",
+  "result.calculation": "Resultado · Enter lo copia",
   "result.clip": "Texto copiado",
   "result.file": "Archivo",
   "result.keyword": "Comando",
@@ -191,5 +191,7 @@
   "tray.quit": "Salir",
   "tray.settings": "Ajustes",
   "update.available": "Zas {{version}} está disponible",
-  "update.hint": "Tienes la {{current}} · Intro abre la página de descarga"
+  "update.hint": "Tienes la {{current}} · Intro abre la página de descarga",
+  "result.emoji": "Emoji · Enter lo copia",
+  "section.emoji": "Emoji y símbolos"
 }

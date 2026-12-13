@@ -75,6 +75,7 @@ const SECTIONS: Partial<Record<Result["kind"], Key>> = {
   file: "section.file",
   clip: "section.clip",
   snippet: "section.snippet",
+  emoji: "section.emoji",
 };
 
 export function App() {

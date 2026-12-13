@@ -130,6 +130,14 @@ a la ventana que recupera el foco, así que no funciona en programas que se ejec
 administrador; el texto sigue entonces en el portapapeles. Mira
 [`examples/snippets.toml`](examples/snippets.toml).
 
+## Emoji y símbolos
+
+Escribe `emoji corazón` o `:corazón` para buscar emoji y símbolos (flechas, matemáticas,
+monedas, `—`, `…`, `™`, `©`, `⌘`, `⌥`, `⇧`) por su nombre, en español o en inglés (`:heart`,
+`:arrow`). `Enter` copia el símbolo; `Ctrl+Enter` lo copia y lo pega en la ventana que
+usabas. Los que eliges a menudo suben. Los nombres (unos 2.000 símbolos) vienen incluidos
+en la app, de las anotaciones CLDR de Unicode, así que no se descarga nada.
+
 ## Vista previa
 
 Cuando el resultado seleccionado es un proyecto, un archivo o una entrada del

@@ -35,6 +35,7 @@ export function footerActions(result: Result | undefined): FooterAction[] {
           ]
         : [{ label: "footer.complete", keys: ["Tab"] }];
     case "snippet":
+    case "emoji":
       return [
         { label: "footer.copy", keys: [ENTER] },
         { label: "footer.paste", keys: ["Ctrl", ENTER] },
@@ -64,7 +65,7 @@ export function isWebSearch(result: Result | undefined): boolean {
 }
 
 /** Whether Tab completes the result, as for a command. */
-export function completes(result: Result | undefined): boolean {
+export function completes(result: Result | undefined): result is Result {
   return result?.kind === "keyword" && !isWebSearch(result);
 }
 
@@ -74,7 +75,8 @@ export function choiceOf(
   modifiers: { ctrl: boolean; shift: boolean; alt: boolean },
 ): number {
   // These have one alternative, chosen with Ctrl: paste the text, copy the path or the address.
-  if (result?.kind === "snippet" || result?.kind === "file" || isWebSearch(result)) {
+  if (result?.kind === "snippet" ||
+    result?.kind === "emoji" || result?.kind === "file" || isWebSearch(result)) {
     return modifiers.ctrl ? 1 : 0;
   }
   if (result?.kind !== "project") return 0;
