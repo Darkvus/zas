@@ -16,7 +16,7 @@ page about that kind of result. The tray menu has a *Help* item too.
 
 ## Install
 
-Download `zas-v0.5.0-windows-x64.exe` from the
+Download `zas-v0.6.0-windows-x64.exe` from the
 [latest release](https://github.com/Darkvus/zas/releases/latest), check it against
 `SHA256SUMS.txt`, and run it. There is no installer; Zas lives in the tray.
 The file is not code-signed yet, so SmartScreen may ask you to confirm.
