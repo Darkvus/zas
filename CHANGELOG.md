@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.1
 
 - Fixed: the launcher no longer shows up in a screenshot taken from it.
 
