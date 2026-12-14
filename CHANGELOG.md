@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Settings: a button resets the screenshot shortcut to `PrintScreen`.
+- Fixed: pressing `PrintScreen` in the settings now records it as the shortcut.
+
 ## 0.6.3
 
 - Screenshot: drag an annotation to move it; `Ctrl+Z` undoes the move too.
