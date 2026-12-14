@@ -27,6 +27,10 @@ function Keys({ locale, id, value, optional, onPick }: KeysProps) {
       onPick(shortcut);
     }
   };
+  // Windows often tells a web page only that PrintScreen was let go.
+  const release = (event: KeyboardEvent) => {
+    if (event.code === "PrintScreen") press(event);
+  };
   return (
     <div className="row">
       <button
@@ -37,6 +41,7 @@ function Keys({ locale, id, value, optional, onPick }: KeysProps) {
         onClick={() => setRecording(true)}
         onBlur={() => setRecording(false)}
         onKeyDown={press}
+        onKeyUp={release}
       >
         {recording
           ? t(locale, "settings.recording")
@@ -129,6 +134,13 @@ export function Settings() {
           optional
           onPick={(shortcut) => change(api.setCaptureHotkey(shortcut))}
         />
+        {values.captureHotkey !== "PrintScreen" && (
+          <div className="row">
+            <button type="button" onClick={() => change(api.setCaptureHotkey("PrintScreen"))}>
+              {t(locale, "settings.captureReset")}
+            </button>
+          </div>
+        )}
         <p className="help">{t(locale, "settings.captureHelp")}</p>
         <button type="button" onClick={() => api.openKeyboardSettings().catch(() => undefined)}>
           {t(locale, "settings.captureWindows")}

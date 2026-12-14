@@ -145,6 +145,7 @@
   "settings.backdropSolid": "Solid",
   "settings.capture": "Screenshot",
   "settings.captureHelp": "The shortcut that starts a screenshot. Windows may use PrintScreen for itself.",
+  "settings.captureReset": "Reset to PrintScreen",
   "settings.captureWindows": "Open the Windows keyboard settings",
   "settings.checkUpdates": "Check for updates",
   "settings.checkUpdatesHelp": "Once a day Zas asks GitHub which release is the latest, and tells you when a newer one exists. It never installs anything. Off by default: it is the only network request Zas makes.",
