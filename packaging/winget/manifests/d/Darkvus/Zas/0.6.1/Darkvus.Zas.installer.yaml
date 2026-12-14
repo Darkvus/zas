@@ -1,13 +1,13 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
 PackageIdentifier: Darkvus.Zas
-PackageVersion: 0.6.0
+PackageVersion: 0.6.1
 InstallerType: portable
 Commands:
   - zas
 ReleaseDate: 2026-12-14
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/Darkvus/zas/releases/download/v0.6.0/zas-v0.6.0-windows-x64.exe
-    InstallerSha256: 1D5ED667CBB13651585924A3F71B8CA54C861BA00B670297C819E7015C20A399
+    InstallerUrl: https://github.com/Darkvus/zas/releases/download/v0.6.1/zas-v0.6.1-windows-x64.exe
+    InstallerSha256: E385BEDB69702AA990544A4323B50643456172DEC0BA412D5267C6CA9501B0BA
 ManifestType: installer
 ManifestVersion: 1.6.0
