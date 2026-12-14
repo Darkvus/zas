@@ -145,6 +145,7 @@
   "settings.backdropSolid": "Sólido",
   "settings.capture": "Captura de pantalla",
   "settings.captureHelp": "El atajo que inicia una captura. Windows puede usar ImprPant para sí mismo.",
+  "settings.captureReset": "Restablecer a ImprPant",
   "settings.captureWindows": "Abrir la configuración de teclado de Windows",
   "settings.checkUpdates": "Buscar actualizaciones",
   "settings.checkUpdatesHelp": "Una vez al día Zas pregunta a GitHub cuál es la última versión y te avisa si hay una más nueva. Nunca instala nada. Desactivado de serie: es la única petición de red que hace Zas.",
