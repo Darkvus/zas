@@ -16,7 +16,7 @@ la página de ese tipo de resultado. El menú de la bandeja también tiene *Ayud
 
 ## Instalar
 
-Descarga `zas-v0.6.1-windows-x64.exe` de la
+Descarga `zas-v0.6.3-windows-x64.exe` de la
 [última versión](https://github.com/Darkvus/zas/releases/latest), compáralo con
 `SHA256SUMS.txt` y ejecútalo. No hay instalador: Zas vive en la bandeja del sistema.
 El archivo todavía no está firmado, así que SmartScreen puede pedirte confirmación.

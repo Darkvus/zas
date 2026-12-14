@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.3
 
 - Screenshot: drag an annotation to move it; `Ctrl+Z` undoes the move too.
 
