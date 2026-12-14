@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
 - Help: `?`, `help` or `ayuda` and `F1` list the pages of the [wiki](https://github.com/Darkvus/zas/wiki); `Enter` opens one in your browser, in Spanish when Zas is. `F1` with a result selected opens the page about it. The footer shows `? Help` when the search box is empty and the tray menu has a *Help* item.
 - Emoji and symbols: `emoji <words>` or `:words` finds emoji, arrows, math, currency and typographic symbols by English or Spanish name, offline. `Enter` copies, `Ctrl+Enter` pastes into the previous window. The bundled names come from the Unicode CLDR annotations (Unicode License v3).
