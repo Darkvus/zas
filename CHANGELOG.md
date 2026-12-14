@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Screenshot: drag an annotation to move it; `Ctrl+Z` undoes the move too.
+
 ## 0.6.1
 
 - Fixed: the launcher no longer shows up in a screenshot taken from it.

@@ -10,6 +10,7 @@ import {
 import { api } from "../api";
 import { type Key, type Locale, type Message, t, toMessage } from "../i18n";
 import { wslPath } from "./paths";
+import { shapeAt, translate } from "./move";
 import { drawShape, isVisible, POINT_TOOLS, type Shape, type Tool } from "./draw";
 import {
   type Handle,
@@ -66,7 +67,8 @@ type Drag =
   | { kind: "select"; origin: Point }
   | { kind: "move"; start: Rect; from: Point }
   | { kind: "resize"; start: Rect; handle: Handle }
-  | { kind: "draw" };
+  | { kind: "draw" }
+  | { kind: "shape"; index: number; from: Point; before: Shape[]; moved: boolean };
 
 const CURSORS: Record<Handle, string> = {
   nw: "nwse-resize",
@@ -77,6 +79,14 @@ const CURSORS: Record<Handle, string> = {
   s: "ns-resize",
   e: "ew-resize",
   w: "ew-resize",
+};
+
+/** How wide a line of a text is when drawn at `size`. */
+const textWidth = (line: string, size: number): number => {
+  const ctx = document.createElement("canvas").getContext("2d");
+  if (!ctx) return line.length * size * 0.6;
+  ctx.font = `bold ${size}px system-ui, sans-serif`;
+  return ctx.measureText(line).width;
 };
 
 const nextPaint = () =>
@@ -94,6 +104,8 @@ export function Capture() {
   const [selection, setSelection] = useState<Rect | null>(null);
   const [shapes, setShapes] = useState<Shape[]>([]);
   const [draft, setDraft] = useState<Shape | null>(null);
+  /** The annotations as they were before each change, for undo. */
+  const [past, setPast] = useState<Shape[][]>([]);
   const [tool, setTool] = useState<Tool | null>(null);
   const [color, setColor] = useState(COLORS[0] ?? "#e5322d");
   const [weight, setWeight] = useState(1);
@@ -118,6 +130,7 @@ export function Capture() {
     setSize(null);
     setSelection(null);
     setShapes([]);
+    setPast([]);
     setDraft(null);
     setTool(null);
     setTyping(null);
@@ -149,6 +162,7 @@ export function Capture() {
     );
     setSelection(null);
     setShapes([]);
+    setPast([]);
     setDraft(null);
     setTool(null);
     setNotice(null);
@@ -290,7 +304,23 @@ export function Capture() {
     }
   };
 
-  const undo = () => setShapes((current) => current.slice(0, -1));
+  const undo = () => {
+    const previous = past.at(-1);
+    if (!previous) return;
+    setShapes(previous);
+    setPast(past.slice(0, -1));
+  };
+
+  const add = (shape: Shape) => {
+    setPast((list) => [...list, shapes]);
+    setShapes([...shapes, shape]);
+  };
+
+  /** The annotation under `point` that a drag would move, or -1. */
+  const held = (point: Point): number =>
+    selection && contains(selection, point)
+      ? shapeAt(shapes, point, (REACH / 2) * scale, tool === null, textWidth)
+      : -1;
 
   const commitText = () => {
     if (typing && selection) {
@@ -302,7 +332,7 @@ export function Capture() {
         points: [typing.at],
         text,
       };
-      if (isVisible(shape)) setShapes((list) => [...list, shape]);
+      if (isVisible(shape)) add(shape);
     }
     setTyping(null);
   };
@@ -354,6 +384,8 @@ export function Capture() {
     const handle = selection ? handleAt(selection, point, REACH * scale) : null;
     if (selection && handle) {
       drag.current = { kind: "resize", start: selection, handle };
+    } else if (held(point) >= 0) {
+      drag.current = { kind: "shape", index: held(point), from: point, before: shapes, moved: false };
     } else if (selection && contains(selection, point)) {
       if (tool) {
         drag.current = { kind: "draw" };
@@ -372,6 +404,7 @@ export function Capture() {
       drag.current = { kind: "select", origin: point };
       setSelection(null);
       setShapes([]);
+      setPast([]);
       setTool(null);
     }
   };
@@ -385,7 +418,9 @@ export function Capture() {
       const handle = selection ? handleAt(selection, point, REACH * scale) : null;
       event.currentTarget.style.cursor = handle
         ? CURSORS[handle]
-        : selection && contains(selection, point)
+        : held(point) >= 0
+          ? "move"
+          : selection && contains(selection, point)
           ? tool
             ? "crosshair"
             : "move"
@@ -401,6 +436,19 @@ export function Capture() {
         break;
       case "move":
         setSelection(moveRect(current.start, point.x - current.from.x, point.y - current.from.y, size));
+        break;
+      case "shape":
+        if (selection) {
+          // The pointer stays in the area, so what it holds cannot be lost outside it.
+          const to = inside(selection, point);
+          const [dx, dy] = [to.x - current.from.x, to.y - current.from.y];
+          current.moved ||= dx !== 0 || dy !== 0;
+          setShapes(
+            current.before.map((shape, index) =>
+              index === current.index ? translate(shape, dx, dy) : shape,
+            ),
+          );
+        }
         break;
       case "draw":
         if (selection) {
@@ -429,12 +477,13 @@ export function Capture() {
       // A click, not a drag: take the window that was under it.
       setSelection(hover);
     }
+    if (current?.kind === "shape" && current.moved) setPast((list) => [...list, current.before]);
     if (current?.kind === "draw" && draft) {
       if (draft.tool === "text") {
         // The words come from a box where the click was.
         setTyping({ at: draft.points[0] ?? { x: 0, y: 0 }, value: "" });
       } else if (isVisible(draft)) {
-        setShapes((list) => [...list, draft]);
+        add(draft);
       }
       setDraft(null);
     }
@@ -508,7 +557,7 @@ export function Capture() {
               />
             ))}
           </span>
-          <button type="button" title={t(locale, "capture.undo")} aria-label={t(locale, "capture.undo")} disabled={shapes.length === 0} onClick={undo}>
+          <button type="button" title={t(locale, "capture.undo")} aria-label={t(locale, "capture.undo")} disabled={past.length === 0} onClick={undo}>
             <UndoIcon />
           </button>
           <button type="button" title={t(locale, "capture.save")} aria-label={t(locale, "capture.save")} onClick={() => void save()}>

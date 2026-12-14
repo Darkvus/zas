@@ -257,7 +257,7 @@ te conviene, elige otro en el archivo de configuración.
 Pulsa `PrintScreen` (o *Hacer una captura* en el menú de la bandeja), arrastra sobre
 la zona que quieras, anótala si quieres (lápiz, línea, flecha, rectángulo,
 resaltador, pixelar para ocultar un token o un correo, pasos numerados, texto; tres
-grosores) y `Enter` la copia, o `Ctrl+S` guarda
+grosores; arrastra una para moverla) y `Enter` la copia, o `Ctrl+S` guarda
 un PNG en `Imágenes\Zas`. `Esc` cancela. No se sube nada.
 
 Haz clic en una ventana en vez de arrastrar para seleccionar justo esa ventana, y pulsa
