@@ -302,7 +302,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). To add or improve a language, see
 
 Press `PrintScreen` (or *Take a screenshot* in the tray menu), drag over the area you
 want, annotate it if you like (pen, line, arrow, rectangle, highlighter, pixelate to
-hide a token or an email, numbered steps, text; three thicknesses), then `Enter` copies it and `Ctrl+S` saves a PNG in
+hide a token or an email, numbered steps, text; three thicknesses; drag one to move it), then `Enter` copies it and `Ctrl+S` saves a PNG in
 `Pictures\Zas`. `Esc` cancels. Nothing is uploaded.
 
 Click a window instead of dragging to select exactly that window, and press `R` to
