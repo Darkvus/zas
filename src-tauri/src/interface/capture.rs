@@ -135,14 +135,14 @@ pub fn start_after(app: &AppHandle, seconds: u32) {
     if capture.busy.swap(true, Ordering::SeqCst) {
         return;
     }
+    let fading = hide_launcher(app);
     let app = app.clone();
     // Opening a window from the main thread can deadlock on Windows.
     thread::spawn(move || {
         if seconds > 0 {
-            if window::is_open(&app) {
-                window::hide(&app);
-            }
             thread::sleep(Duration::from_secs(u64::from(seconds)));
+        } else if fading {
+            thread::sleep(LAUNCHER_FADE);
         }
         if let Err(reason) = grab_and_open(&app) {
             eprintln!("Cannot take a screenshot: {reason}");
@@ -151,11 +151,18 @@ pub fn start_after(app: &AppHandle, seconds: u32) {
     });
 }
 
-fn grab_and_open(app: &AppHandle) -> Result<(), String> {
-    if window::is_open(app) {
+/// Takes the launcher off the screen and says whether it was on it. Called before
+/// the thread of a picture starts: a command hides the launcher as soon as it
+/// returns, so the thread would find it closed and not wait for it to go.
+fn hide_launcher(app: &AppHandle) -> bool {
+    let open = window::is_open(app);
+    if open {
         window::hide(app);
-        thread::sleep(LAUNCHER_FADE);
     }
+    open
+}
+
+fn grab_and_open(app: &AppHandle) -> Result<(), String> {
     let cursor = app.cursor_position().map_err(|error| error.to_string())?;
     let monitor = match app
         .monitor_from_point(cursor.x, cursor.y)
@@ -254,10 +261,9 @@ pub fn capture_windows(capture: State<'_, Capture>) -> Vec<[i32; 4]> {
 /// Copies a picture of every screen to the clipboard. There is no window to edit
 /// it: screens have different scales, so one canvas would not fit them all.
 pub fn capture_all(app: &AppHandle) {
-    let app = app.clone();
+    let fading = hide_launcher(app);
     thread::spawn(move || {
-        if window::is_open(&app) {
-            window::hide(&app);
+        if fading {
             thread::sleep(LAUNCHER_FADE);
         }
         let (x, y, width, height) = screen::virtual_screen();

@@ -161,6 +161,7 @@ pub fn run() -> tauri::Result<()> {
             capture::register(app.handle());
             app.manage(preferences);
             appearance::apply_backdrop(app.handle());
+            window::disable_transitions(app.handle());
             // The settings exist now: the first check, if the user turned it on.
             if let Some(checker) = app.try_state::<updates::Checker>() {
                 checker.check_now();

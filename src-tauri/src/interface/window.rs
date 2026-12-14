@@ -1,6 +1,9 @@
 //! The launcher window: created once, then shown and hidden.
 
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, WebviewWindow};
+use windows::core::BOOL;
+use windows::Win32::Foundation::HWND;
+use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_TRANSITIONS_FORCEDISABLED};
 
 use super::scripts::Commands;
 
@@ -11,6 +14,31 @@ const WIDTH: f64 = 680.0;
 const FULL_HEIGHT: f64 = 480.0;
 /// Tells the UI to start afresh.
 const SHOWN_EVENT: &str = "launcher-shown";
+
+/// Makes Windows show and hide the launcher at once. With its fade, a screenshot
+/// taken right after hiding it still has it in the picture.
+pub fn disable_transitions(app: &AppHandle) {
+    let Some(window) = app.get_webview_window(LABEL) else {
+        return;
+    };
+    let Ok(handle) = window.hwnd() else {
+        return;
+    };
+    let disabled = BOOL::from(true);
+    // SAFETY: the handle is that of a live window, and the value is as large as
+    // the size passed with it.
+    let set = unsafe {
+        DwmSetWindowAttribute(
+            HWND(handle.0),
+            DWMWA_TRANSITIONS_FORCEDISABLED,
+            (&disabled as *const BOOL).cast(),
+            size_of::<BOOL>() as u32,
+        )
+    };
+    if let Err(error) = set {
+        eprintln!("Cannot turn off the window transitions: {error}");
+    }
+}
 
 pub fn toggle(app: &AppHandle) {
     let Some(window) = app.get_webview_window(LABEL) else {
