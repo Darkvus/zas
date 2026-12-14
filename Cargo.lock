@@ -4793,7 +4793,7 @@ dependencies = [
 
 [[package]]
 name = "zas"
-version = "0.6.1"
+version = "0.6.3"
 dependencies = [
  "serde",
  "sys-locale",
@@ -4809,7 +4809,7 @@ dependencies = [
 
 [[package]]
 name = "zas-core"
-version = "0.6.1"
+version = "0.6.3"
 dependencies = [
  "serde",
  "serde_json",
