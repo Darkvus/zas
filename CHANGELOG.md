@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.4
 
 - Settings: a button resets the screenshot shortcut to `PrintScreen`.
 - Fixed: pressing `PrintScreen` in the settings now records it as the shortcut.
