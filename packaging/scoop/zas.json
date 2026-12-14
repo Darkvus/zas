@@ -1,10 +1,10 @@
 {
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Keyboard launcher for Windows developers who work with WSL",
   "homepage": "https://github.com/Darkvus/zas",
   "license": "GPL-3.0-only",
-  "url": "https://github.com/Darkvus/zas/releases/download/v0.6.0/zas-v0.6.0-windows-x64.exe#/zas.exe",
-  "hash": "1d5ed667cbb13651585924a3f71b8ca54c861ba00b670297c819e7015c20a399",
+  "url": "https://github.com/Darkvus/zas/releases/download/v0.6.1/zas-v0.6.1-windows-x64.exe#/zas.exe",
+  "hash": "e385bedb69702aa990544a4323b50643456172dec0ba412d5267c6ca9501b0ba",
   "bin": "zas.exe",
   "shortcuts": [["zas.exe", "Zas"]],
   "checkver": "github",
